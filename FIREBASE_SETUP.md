@@ -13,7 +13,7 @@ Until you do this, the app says "Could not load this".
 
 ## 2. Make yourself the admin (needed)
 
-1. Open the **users app**. Go to **Others → My account** and create an account.
+1. Open the **users app** and sign up.
 2. Open the **admin app**. Log in with the same email and password.
 3. It shows your ID. Tap **Copy ID**.
 4. In Firebase go to **Firestore Database → Data → Start collection**.
@@ -26,6 +26,12 @@ Until you do this, the app says "Could not load this".
 
 In the admin app tap **Fill my app**. This adds brands, part types, folders
 and basic guides. Then add your own lists: **Universal lists → Paste list**.
+
+## Approving items for sale
+
+Items people post wait in the admin app under **Items to approve**. To let them
+go live at once, turn on **Settings & ads → Items for sale go live without my
+approval**.
 
 ## 4. Uploading photos and PDFs (optional)
 

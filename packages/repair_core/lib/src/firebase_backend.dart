@@ -11,7 +11,10 @@ import 'firebase_config.dart';
 
 class FirebaseBackend implements Backend {
   FirebaseBackend._() {
-    _auth.authStateChanges().listen(_onAuth);
+    _onAuth(_auth.currentUser);
+    _auth.authStateChanges().listen((u) {
+      if (u?.uid != _user.value?.uid) _onAuth(u);
+    });
   }
 
   static Future<FirebaseBackend> open() async {

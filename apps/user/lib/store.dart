@@ -15,6 +15,8 @@ class Store extends ChangeNotifier {
     if (c != null) cart.addAll(Map<String, int>.from(jsonDecode(c) as Map));
     saved.addAll(_prefs.getStringList('saved') ?? const []);
     seenNotices = _prefs.getInt('seenNotices') ?? 0;
+    welcomed = _prefs.getBool('welcomed') ?? false;
+    hadAccount = _prefs.getBool('hadAccount') ?? false;
     _sub = backend.watch(Col.settings).listen((docs) {
       settings = docs.where((d) => d.id == 'app').firstOrNull ?? settings;
       notifyListeners();
@@ -33,6 +35,12 @@ class Store extends ChangeNotifier {
   /// `collection/id`
   final saved = <String>{};
   int seenNotices = 0;
+
+  /// The welcome pages were already shown.
+  bool welcomed = false;
+
+  /// Someone logged in on this phone before, so show Log in, not Sign up.
+  bool hadAccount = false;
   Doc settings = const Doc('app', {});
 
   int get cartCount => cart.values.fold(0, (a, b) => a + b);
@@ -62,6 +70,17 @@ class Store extends ChangeNotifier {
     saved.contains(k) ? saved.remove(k) : saved.add(k);
     _prefs.setStringList('saved', saved.toList());
     notifyListeners();
+  }
+
+  void finishWelcome() {
+    welcomed = true;
+    _prefs.setBool('welcomed', true);
+    notifyListeners();
+  }
+
+  void rememberAccount() {
+    hadAccount = true;
+    _prefs.setBool('hadAccount', true);
   }
 
   void markNoticesSeen() {

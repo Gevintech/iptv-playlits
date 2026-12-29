@@ -69,6 +69,16 @@ test('listings need approval', async () => {
   await assertFails(deleteDoc(doc(as('zed'), 'listings/wait')));
   await assertSucceeds(deleteDoc(doc(as('ann'), 'listings/wait')));
 });
+test('listings go live at once only when the admin allows it', async () => {
+  const live = { ...listing, status: 'approved' };
+  await assertSucceeds(setDoc(doc(as('boss'), 'settings/app'), { autoApprove: false }));
+  await assertFails(setDoc(doc(as('ann'), 'listings/a'), live));
+  await assertFails(setDoc(doc(as('ann'), 'settings/app'), { autoApprove: true }));
+  await assertSucceeds(updateDoc(doc(as('boss'), 'settings/app'), { autoApprove: true }));
+  await assertSucceeds(setDoc(doc(as('ann'), 'listings/a'), live));
+  await assertFails(setDoc(doc(as('ann'), 'listings/b'), { ...live, ownerId: 'zed' }));
+  await assertFails(setDoc(doc(as('bad'), 'listings/b'), { ...live, ownerId: 'bad' }));
+});
 test('orders and questions stay between the user and the admin', async () => {
   await assertSucceeds(setDoc(doc(as('ann'), 'orders/n'), order));
   await assertFails(setDoc(doc(as(null), 'orders/m'), order));

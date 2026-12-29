@@ -15,8 +15,11 @@ First time? Follow [FIREBASE_SETUP.md](FIREBASE_SETUP.md).
 
 ```sh
 cd apps/user        # or apps/admin
-flutter build apk --release --target-platform android-arm64
+flutter build apk --release
 ```
+
+Do not add `--target-platform`: the plugins still add folders for the other phone
+types, so the app would install on them and then crash when it opens.
 
 Add `--dart-define=DEMO=true` to try an app without Firebase. In demo mode the
 data stays on the phone, so the two apps do not share anything.

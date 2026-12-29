@@ -21,9 +21,17 @@ Future<void> settle(WidgetTester t) async {
   }
 }
 
-Future<void> start(WidgetTester t, {double scale = 1, Size? size}) async {
-  SharedPreferences.setMockInitialValues({});
+Future<void> start(WidgetTester t,
+    {double scale = 1, Size? size, bool fresh = false}) async {
+  SharedPreferences.setMockInitialValues(fresh ? {} : {'welcomed': true});
   backend = await DemoBackend.open();
+  if (!fresh) {
+    await backend.signUp(
+        name: 'Ann',
+        phone: '0700000000',
+        email: 'ann@example.com',
+        password: 'secret1');
+  }
   store = await Store.open();
   t.view.devicePixelRatio = 2;
   t.view.physicalSize = (size ?? const Size(360, 800)) * 2;
@@ -63,15 +71,6 @@ Future<void> back(WidgetTester t) async {
 
 Finder input(String label) => find.byKey(ValueKey(label));
 
-Future<void> signUp(WidgetTester t) async {
-  await tap(t, find.text('I am new. Create an account'));
-  await t.enterText(input('Your name'), 'Ann');
-  await t.enterText(input('Phone number'), '0700000000');
-  await t.enterText(input('Email'), 'ann@example.com');
-  await t.enterText(input('Password'), 'secret1');
-  await tap(t, find.widgetWithText(FilledButton, 'Create account'));
-}
-
 void main() {
   setUpAll(() async {
     const dir = '../../packages/repair_core/assets/fonts';
@@ -91,6 +90,42 @@ void main() {
             .then((b) => ByteData.sublistView(b)));
       await icons.load();
     }
+  });
+
+  testWidgets('first start: welcome pages, sign up, then the app', (t) async {
+    await start(t, fresh: true);
+    await shot(t, '0a_welcome');
+    await tap(t, find.text('Next'));
+    await shot(t, '0b_welcome');
+    await tap(t, find.text('Next'));
+    await shot(t, '0c_welcome');
+    await tap(t, find.text('Get started'));
+    expect(find.text('Create your account'), findsOneWidget);
+    await shot(t, '0d_signup');
+    await tap(t, find.text('Sign up'));
+    expect(find.text('Please fill this in'), findsNWidgets(4));
+    await t.enterText(input('Your name'), 'Ben');
+    await t.enterText(input('Phone number'), '0711111111');
+    await t.enterText(input('Email'), 'ben@example.com');
+    await t.enterText(input('Password'), 'secret1');
+    await tap(t, find.text('Sign up'));
+    expect(find.text('Hardware Solution'), findsOneWidget);
+    expect(backend.user.value!.name, 'Ben');
+  });
+
+  testWidgets('logging out shows Log in, and logging in returns to the app',
+      (t) async {
+    await start(t);
+    store.rememberAccount();
+    await tap(t, find.text('Others'));
+    await tap(t, find.text('My account'));
+    await tap(t, find.text('Log out'));
+    expect(find.text('Welcome back'), findsOneWidget);
+    await shot(t, '0e_login');
+    await t.enterText(input('Email'), 'ann@example.com');
+    await t.enterText(input('Password'), 'secret1');
+    await tap(t, find.text('Log in'));
+    expect(find.text('Hardware Solution'), findsOneWidget);
   });
 
   testWidgets('searching a phone shows the parts that fit it', (t) async {
@@ -113,7 +148,6 @@ void main() {
     await tap(t, find.text('Ask us to add it'));
     expect(find.text('Battery for Zed 99'), findsOneWidget);
     await tap(t, find.text('Send'));
-    await signUp(t);
     final saved = await backend.watch(Col.requests).first;
     expect(saved.single.s('text'), 'Battery for Zed 99');
     expect(saved.single.s('name'), 'Ann');
@@ -138,7 +172,6 @@ void main() {
     await tap(t, find.byTooltip('More'));
     expect(find.text('UGX 130,000'), findsOneWidget);
     await tap(t, find.text('Order now'));
-    await signUp(t);
     await t.enterText(input('Where should we bring it?'), 'Kampala Road');
     await tap(t, find.text('Send order'));
     expect(store.cartCount, 0);
@@ -156,7 +189,6 @@ void main() {
     await tap(t, find.text('Buy & Sell'));
     await shot(t, '7_market');
     await tap(t, find.text('Sell something'));
-    await signUp(t);
     await tap(t, find.text('Post my item'));
     expect(find.text('Please fill this in'), findsWidgets);
     await t.enterText(input('What are you selling?'), 'Old charger');
@@ -170,9 +202,20 @@ void main() {
     expect(find.text('Old charger'), findsNothing);
   });
 
+  testWidgets('items go live at once when the admin allows it', (t) async {
+    await start(t);
+    await backend.set(Col.settings, 'app', {'autoApprove': true});
+    await tap(t, find.text('Buy & Sell'));
+    await tap(t, find.text('Sell something'));
+    await t.enterText(input('What are you selling?'), 'Old charger');
+    await t.enterText(input('Price (UGX)'), '5000');
+    await t.enterText(input('Where are you? (town)'), 'Gulu');
+    await tap(t, find.text('Post my item'));
+    expect(find.text('Old charger'), findsOneWidget);
+  });
+
   testWidgets('a blocked user cannot order', (t) async {
     await start(t);
-    await backend.signIn('bad@example.com', 'secret1');
     await backend
         .set(Col.users, backend.user.value!.uid, {'blocked': true});
     await tap(t, find.text('Others'));
@@ -196,6 +239,14 @@ void main() {
     ('small phone, big letters', const Size(320, 640), 1.5),
     ('tablet', const Size(800, 1200), 1.0),
   ]) {
+    testWidgets('welcome and login fit: $name', (t) async {
+      await start(t, size: size, scale: scale, fresh: true);
+      await tap(t, find.text('Next'));
+      await tap(t, find.text('Next'));
+      await tap(t, find.text('Get started'));
+      await tap(t, find.text('Log in instead'));
+      expect(find.text('Welcome back'), findsOneWidget);
+    });
     testWidgets('every page fits: $name', (t) async {
       await start(t, size: size, scale: scale);
       await t.drag(find.byType(ListView).first, const Offset(0, -900));

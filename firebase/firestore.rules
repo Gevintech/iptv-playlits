@@ -11,6 +11,11 @@ service cloud.firestore {
       let profile = /databases/$(db)/documents/users/$(request.auth.uid);
       return exists(profile) && get(profile).data.get('blocked', false) != true;
     }
+    // The admin can let items for sale go live without approval.
+    function autoApprove() {
+      let app = /databases/$(db)/documents/settings/app;
+      return exists(app) && get(app).data.get('autoApprove', false) == true;
+    }
     function isText(field, max) {
       return request.resource.data[field] is string
         && request.resource.data[field].size() <= max;
@@ -62,7 +67,8 @@ service cloud.firestore {
           'details', 'phone', 'condition', 'image', 'ownerId', 'ownerName',
           'status', 'createdAt'])
         && request.resource.data.ownerId == request.auth.uid
-        && request.resource.data.status == 'pending'
+        && (request.resource.data.status == 'pending'
+          || (request.resource.data.status == 'approved' && autoApprove()))
         && filled('title', 100) && isText('details', 2000)
         && isText('location', 100) && isText('phone', 40)
         && isText('condition', 30) && isText('image', 2000)

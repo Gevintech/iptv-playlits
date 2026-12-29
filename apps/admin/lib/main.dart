@@ -8,9 +8,10 @@ import 'people.dart';
 import 'schema.dart';
 
 Future<void> main() async {
-  WidgetsFlutterBinding.ensureInitialized();
-  await startBackend();
-  runApp(const AdminApp());
+  await launch(() async {
+    await startBackend();
+    return const AdminApp();
+  });
 }
 
 class AdminApp extends StatelessWidget {

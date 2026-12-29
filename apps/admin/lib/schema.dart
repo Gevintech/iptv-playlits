@@ -137,6 +137,8 @@ const settingsSection =
       hint: 'With country code, like 256700000000'),
   F('currency', 'Currency', Kind.text, need: true, start: 'UGX'),
   F('paymentNote', 'How customers pay', Kind.long),
+  F('autoApprove', 'Items for sale go live without my approval', Kind.yesNo,
+      start: false),
   F('adsOn', 'Show ads', Kind.yesNo, start: true),
   F('adMinutes', 'Minutes between full-screen ads', Kind.number, start: 3),
 ]);

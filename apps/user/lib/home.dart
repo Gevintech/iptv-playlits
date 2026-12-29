@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:repair_core/repair_core.dart';
 
+import 'account.dart';
 import 'ads.dart';
 import 'common.dart';
 import 'library.dart';
@@ -128,18 +129,7 @@ class Logo extends StatelessWidget {
         fit: BoxFit.scaleDown,
         alignment: Alignment.centerLeft,
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text.rich(
-            TextSpan(children: [
-              TextSpan(text: 'Repair'),
-              TextSpan(text: 'Link', style: TextStyle(color: Color(0xFFFFE14A))),
-            ]),
-            style: TextStyle(
-                color: Colors.white,
-                fontSize: 31,
-                height: 1.1,
-                letterSpacing: -.5,
-                fontWeight: FontWeight.w700),
-          ),
+          const RepairLinkName(size: 31),
           const Text('Schematics, parts and tools',
               style: TextStyle(
                   color: Colors.white,
