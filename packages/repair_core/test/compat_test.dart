@@ -63,4 +63,36 @@ spark 8 = Infinix Hot 10 Lite ✅
     expect(thousands(950), '950');
     expect(thousands(1250000), '1,250,000');
   });
+
+  test('the name of the shop that shared a list is not a phone', () {
+    expect(
+        parseCompatText('4.(ONE TECH SPARE KERALA ) Infinix Smart 6 HD = X6512')
+            .single,
+        ['Infinix Smart 6 HD', 'X6512']);
+    expect(parseCompatText('(4G) A1 = A2').single, ['(4G) A1', 'A2']);
+  });
+
+  test('phones find their brand', () {
+    bool of(String brand, String phone) =>
+        isOfBrand(phone, brandNames(brand, const []));
+    expect(of('Xiaomi', 'Redmi 9A'), isTrue);
+    expect(of('Xiaomi', 'Mi10'), isTrue);
+    expect(of('Xiaomi', 'Micromax A1'), isFalse);
+    expect(of('TECNO', 'SPARKGO 2021'), isTrue);
+    expect(of('TECNO', 'Spark10'), isTrue);
+    expect(of('Infinix', 'Tecno Pop 7 Smart'), isFalse);
+    expect(of('Infinix', 'KG5K'), isFalse);
+    expect(isOfBrand('M Horse 5', brandNames('M Horse', const [])), isTrue);
+    expect(isOfBrand('Note 9', brandNames('Xiaomi', ['Note'])), isTrue);
+  });
+
+  test('phones are sorted by number', () {
+    final names = ['iPhone 12 mini', 'iPhone 5S', 'iPhone 15', 'iPhone 6'];
+    expect(names..sort(byCount),
+        ['iPhone 5S', 'iPhone 6', 'iPhone 12 mini', 'iPhone 15']);
+  });
+
+  test('a file name becomes a title', () {
+    expect(titleFromFile('back_camera-12mp.pdf'), 'Back camera 12mp');
+  });
 }

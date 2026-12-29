@@ -25,7 +25,11 @@ Until you do this, the app says "Could not load this".
 ## 3. Fill the app (needed)
 
 In the admin app tap **Fill my app**. This adds brands, part types, folders
-and basic guides. Then add your own lists: **Universal lists → Paste list**.
+and basic guides. Then add your own lists: **Parts lists → Paste list**.
+Lists sort themselves by brand from the phone names.
+
+For diagrams: add the phone in **Phones**, then **Files & guides → Add many**.
+Choose the phone, the section and all its PDFs at once (needs Storage, step 5).
 
 ## Approving items for sale
 

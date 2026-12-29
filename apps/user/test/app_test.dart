@@ -4,10 +4,12 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:repair_core/repair_core.dart';
+import 'package:repairlink/library.dart';
 import 'package:repairlink/main.dart';
 import 'package:repairlink/others.dart';
 import 'package:repairlink/shop.dart';
 import 'package:repairlink/store.dart';
+import 'package:repairlink/universal.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// `flutter test --update-goldens --dart-define=SHOTS=true` saves pictures of
@@ -160,6 +162,65 @@ void main() {
     expect(saved.single.s('name'), 'Ann');
   });
 
+  testWidgets('diagrams: brand, phone, section, diagram', (t) async {
+    await start(t);
+    await tap(t, find.text('Apple'));
+    await shot(t, '9a_phones');
+    await tap(t, find.text('iPhone 15 Pro'));
+    await shot(t, '9b_sections');
+    expect(find.text('8 files'), findsOneWidget);
+    await tap(t, find.text('Hardware solution'));
+    await shot(t, '9c_files');
+    await t.enterText(find.byType(TextField), 'camera');
+    await settle(t);
+    expect(find.text('Back camera'), findsOneWidget);
+    expect(find.text('LCD'), findsNothing);
+  });
+
+  testWidgets('a picture diagram gets bigger and smaller', (t) async {
+    await start(t);
+    t.state<NavigatorState>(find.byType(Navigator).first).push(
+        MaterialPageRoute<void>(
+            builder: (_) => const FileScreen(
+                Doc('x', {'title': 'LCD', 'kind': 'image', 'url': 'data:,'}),
+                where: 'iPhone 15 Pro')));
+    await settle(t);
+    double scale() => t
+        .widget<InteractiveViewer>(find.byType(InteractiveViewer))
+        .transformationController!
+        .value
+        .getMaxScaleOnAxis();
+    await tap(t, find.text('Bigger'));
+    expect(scale(), closeTo(1.6, .01));
+    await tap(t, find.text('Smaller'));
+    expect(scale(), 1);
+  });
+
+  testWidgets('parts: part, brand, matching phones', (t) async {
+    await start(t);
+    await backend.add(Col.compat, {
+      'partId': 'display',
+      'phones': [for (var i = 0; i < 30; i++) 'KG5$i'],
+    });
+    await tap(t, find.text('Parts'));
+    await shot(t, '9d_parts');
+    await tap(t, find.text('Display / Combo').last);
+    await shot(t, '9e_brands');
+    expect(find.text('Samsung'), findsNothing);
+    await tap(t, find.text('Xiaomi'));
+    expect(find.text('Poco C3'), findsOneWidget);
+    expect(find.text('Tecno Spark 7'), findsNothing);
+    await back(t);
+    await tap(t, find.text('Infinix'));
+    await shot(t, '9f_lists');
+    expect(find.text('Same part for 7 phones'), findsOneWidget);
+    await back(t);
+    await tap(t, find.text('Other phones'));
+    await tap(t, find.text('See all 30 phones'));
+    expect(find.text('KG529'), findsOneWidget);
+    await shot(t, '9g_all');
+  });
+
   testWidgets('a folder opens a guide', (t) async {
     await start(t);
     await tap(t, find.text('Common Faults'));
@@ -233,6 +294,25 @@ void main() {
     expect(find.textContaining('blocked'), findsOneWidget);
   });
 
+  testWidgets('the end of a page clears the floating menu', (t) async {
+    await start(t);
+    for (var i = 0; i < 6; i++) {
+      await t.drag(find.byType(ListView).first, const Offset(0, -500));
+      await settle(t);
+    }
+    await shot(t, '1c_home_end');
+    expect(t.getBottomLeft(find.text('Video Lessons')).dy,
+        lessThan(t.getTopLeft(find.byIcon(Icons.checklist_rounded).last).dy));
+    await tap(t, find.text('Shop'));
+    await tap(t, find.text('Add to cart').first);
+    for (var i = 0; i < 6; i++) {
+      await t.drag(find.byType(CustomScrollView), const Offset(0, -500));
+      await settle(t);
+    }
+    expect(t.getBottomLeft(find.text('Sold out')).dy,
+        lessThan(t.getTopLeft(find.text('Open cart (1)')).dy));
+  });
+
   testWidgets('back goes to Home before leaving the app', (t) async {
     await start(t);
     await tap(t, find.text('Parts'));
@@ -261,6 +341,23 @@ void main() {
       for (final tab in ['Parts', 'Market', 'Shop', 'More']) {
         await tap(t, find.text(tab).last);
       }
+      await tap(t, find.text('Home'));
+      final nav = t.state<NavigatorState>(find.byType(Navigator).first);
+      Future<Doc> doc(String col, String id) async =>
+          (await backend.watch(col).first).firstWhere((d) => d.id == id);
+      final phone = await doc(Col.models, 'm9');
+      final part = await doc(Col.parts, 'display');
+      final brand = await doc(Col.brands, 'tecno');
+      for (final page in [
+        BrandScreen(brand), ModelScreen(phone), //
+        PhoneFilesScreen(phone, 'Hardware solution'),
+        PartScreen(part), PartScreen(part, brand: brand),
+      ]) {
+        nav.push(MaterialPageRoute<void>(builder: (_) => page));
+        await settle(t);
+        await back(t);
+      }
+      await tap(t, find.text('More').last);
       for (final page in [
         'Find IC', 'Saved', 'Services', 'Technicians', 'Ask for an item', //
         'Notifications', 'My account',

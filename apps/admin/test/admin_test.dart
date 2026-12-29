@@ -77,8 +77,9 @@ void main() {
     await open(t);
     await tap(t, find.text('Parts lists'));
     await tap(t, find.text('Paste list'));
-    await tap(t, find.byType(RefPicker));
+    await tap(t, find.byKey(const ValueKey('part')));
     await tap(t, find.text('Battery').last);
+    await shot(t, '3a_import');
     await t.enterText(
         find.byType(TextField), '1. A1 = A2 = A3\n2. B1 = B2\n= B3');
     await t.pumpAndSettle();
@@ -88,6 +89,21 @@ void main() {
         .where((d) => d.s('partId') == 'battery')
         .map((d) => d.list('phones').join('='));
     expect(saved, containsAll(['A1=A2=A3', 'B1=B2=B3']));
+  });
+
+  testWidgets('many files: the phone comes first', (t) async {
+    await open(t);
+    await tap(t, find.text('Files & guides'));
+    await tap(t, find.text('Add many'));
+    await tap(t, find.text('Choose files'));
+    expect(find.text('Choose the phone first.'), findsOneWidget);
+    await tap(t, find.byType(RefPicker));
+    await t.enterText(find.byType(TextField), '15 pro');
+    await t.pumpAndSettle();
+    await shot(t, '5_choose');
+    await tap(t, find.text('iPhone 15 Pro'));
+    expect(find.text('iPhone 15 Pro'), findsOneWidget);
+    await shot(t, '6_many');
   });
 
   testWidgets('adding and changing a product', (t) async {

@@ -21,6 +21,9 @@ Future<AppUser?> requireUser(BuildContext context) async {
   return u;
 }
 
+/// Room for the floating menu at the end of a page (0 on other pages).
+double menuRoom(BuildContext context) => MediaQuery.paddingOf(context).bottom;
+
 /// Icon on a soft orange square.
 class IconBox extends StatelessWidget {
   const IconBox(this.icon, {super.key, this.size = 48});
@@ -29,12 +32,14 @@ class IconBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(
-            color: Brand.tint, borderRadius: BorderRadius.circular(12)),
-        child: Icon(icon, color: Brand.main, size: size * .56),
-      );
+    width: size,
+    height: size,
+    decoration: BoxDecoration(
+      color: Brand.tint,
+      borderRadius: BorderRadius.circular(12),
+    ),
+    child: Icon(icon, color: Brand.main, size: size * .56),
+  );
 }
 
 class SectionTitle extends StatelessWidget {
@@ -45,33 +50,40 @@ class SectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(20, 26, 12, 10),
-        child: Row(children: [
-          Expanded(
-            child: Text(text,
-                style:
-                    const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+    padding: const EdgeInsets.fromLTRB(20, 26, 12, 10),
+    child: Row(
+      children: [
+        Expanded(
+          child: Text(
+            text,
+            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
           ),
-          if (action != null)
-            TextButton(
-              onPressed: onAction,
-              child: Text(action!,
-                  style: const TextStyle(
-                      fontSize: 15,
-                      color: Brand.mainDark,
-                      fontWeight: FontWeight.w600)),
+        ),
+        if (action != null)
+          TextButton(
+            onPressed: onAction,
+            child: Text(
+              action!,
+              style: const TextStyle(
+                fontSize: 15,
+                color: Brand.mainDark,
+                fontWeight: FontWeight.w600,
+              ),
             ),
-        ]),
-      );
+          ),
+      ],
+    ),
+  );
 }
 
 class SearchField extends StatefulWidget {
-  const SearchField(
-      {super.key,
-      required this.hint,
-      required this.onChanged,
-      this.initial = '',
-      this.autofocus = false});
+  const SearchField({
+    super.key,
+    required this.hint,
+    required this.onChanged,
+    this.initial = '',
+    this.autofocus = false,
+  });
   final String hint;
   final String initial;
   final bool autofocus;
@@ -92,33 +104,33 @@ class _SearchFieldState extends State<SearchField> {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-        child: TextField(
-          controller: _c,
-          autofocus: widget.autofocus,
-          textInputAction: TextInputAction.search,
-          style: const TextStyle(fontSize: 17),
-          onChanged: (v) {
-            setState(() {});
-            widget.onChanged(v);
-          },
-          decoration: InputDecoration(
-            hintText: widget.hint,
-            prefixIcon: const Icon(Icons.search_rounded, color: Brand.main),
-            suffixIcon: _c.text.isEmpty
-                ? null
-                : IconButton(
-                    tooltip: 'Clear',
-                    icon: const Icon(Icons.close_rounded),
-                    onPressed: () {
-                      _c.clear();
-                      setState(() {});
-                      widget.onChanged('');
-                    },
-                  ),
-          ),
-        ),
-      );
+    padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+    child: TextField(
+      controller: _c,
+      autofocus: widget.autofocus,
+      textInputAction: TextInputAction.search,
+      style: const TextStyle(fontSize: 17),
+      onChanged: (v) {
+        setState(() {});
+        widget.onChanged(v);
+      },
+      decoration: InputDecoration(
+        hintText: widget.hint,
+        prefixIcon: const Icon(Icons.search_rounded, color: Brand.main),
+        suffixIcon: _c.text.isEmpty
+            ? null
+            : IconButton(
+                tooltip: 'Clear',
+                icon: const Icon(Icons.close_rounded),
+                onPressed: () {
+                  _c.clear();
+                  setState(() {});
+                  widget.onChanged('');
+                },
+              ),
+      ),
+    ),
+  );
 }
 
 class SaveButton extends StatelessWidget {
@@ -128,17 +140,29 @@ class SaveButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-        listenable: store,
-        builder: (context, _) {
-          final on = store.isSaved(col, id);
-          return IconButton(
-            tooltip: on ? 'Remove from saved' : 'Save',
-            icon: Icon(on ? Icons.favorite_rounded : Icons.favorite_border,
-                color: on ? Brand.main : Brand.grey),
-            onPressed: () => store.toggleSaved(col, id),
-          );
-        },
+    listenable: store,
+    builder: (context, _) {
+      final on = store.isSaved(col, id);
+      return IconButton(
+        tooltip: on ? 'Remove from saved' : 'Save',
+        icon: Icon(
+          on ? Icons.favorite_rounded : Icons.favorite_border,
+          color: on ? Brand.main : Brand.grey,
+        ),
+        onPressed: () => store.toggleSaved(col, id),
       );
+    },
+  );
+}
+
+/// Opens a guide, PDF, picture or video, and sometimes an ad after it.
+Future<void> showFile(
+  BuildContext context,
+  Doc file, {
+  String where = '',
+}) async {
+  await openFile(context, file, where: where);
+  Ads.maybeFullScreen();
 }
 
 /// A row that opens a guide, PDF, picture or video.
@@ -148,25 +172,141 @@ class FileTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(bottom: 10),
-        child: TapCard(
-          padding: const EdgeInsets.fromLTRB(14, 6, 4, 6),
-          onTap: () async {
-            await openFile(context, file);
-            Ads.maybeFullScreen();
-          },
-          child: Row(children: [
-            Icon(fileIcon(file.s('kind')), color: Brand.main, size: 28),
-            const SizedBox(width: 14),
-            Expanded(
-                child: Text(file.s('title'),
-                    style: const TextStyle(
-                        fontSize: 16, fontWeight: FontWeight.w500))),
-            SaveButton(Col.files, file.id),
-          ]),
+    padding: const EdgeInsets.only(bottom: 10),
+    child: TapCard(
+      padding: const EdgeInsets.fromLTRB(14, 6, 4, 6),
+      onTap: () => showFile(context, file),
+      child: Row(
+        children: [
+          Icon(topicIcon(file), color: Brand.main, size: 28),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Text(
+              file.s('title'),
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
+            ),
+          ),
+          SaveButton(Col.files, file.id),
+        ],
+      ),
+    ),
+  );
+}
+
+/// Cards side by side: two on a phone, more on a tablet, one when the letters
+/// are very large. Rows are built as they scroll into view.
+class CardGrid extends StatelessWidget {
+  const CardGrid({
+    super.key,
+    required this.count,
+    required this.card,
+    this.top = const [],
+    this.whole = true,
+  });
+  final int count;
+  final Widget Function(int i) card;
+
+  /// Shown above the cards.
+  final List<Widget> top;
+
+  /// True for a page that scrolls, false inside another scrolling page.
+  final bool whole;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final letters = MediaQuery.textScalerOf(context).scale(1);
+      final cols = (box.maxWidth / (155 * letters)).floor().clamp(1, 4);
+      final rows = (count / cols).ceil();
+      Widget row(int r) => Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (var c = 0; c < cols; c++) ...[
+                if (c > 0) const SizedBox(width: 12),
+                Expanded(
+                  child: r * cols + c < count
+                      ? card(r * cols + c)
+                      : const SizedBox(),
+                ),
+              ],
+            ],
+          ),
         ),
       );
+      if (!whole) {
+        return Column(children: [for (var r = 0; r < rows; r++) row(r)]);
+      }
+      return ListView.builder(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+        itemCount: top.length + rows,
+        itemBuilder: (_, i) => i < top.length ? top[i] : row(i - top.length),
+      );
+    },
+  );
 }
+
+/// The card used on every step: picture on top, name, small line below.
+class StepCard extends StatelessWidget {
+  const StepCard({
+    super.key,
+    required this.picture,
+    required this.title,
+    this.sub = '',
+    this.corner,
+    required this.onTap,
+  });
+  final Widget picture;
+  final String title;
+  final String sub;
+  final Widget? corner;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => TapCard(
+    padding: EdgeInsets.zero,
+    onTap: onTap,
+    child: Stack(
+      children: [
+        Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              picture,
+              const SizedBox(height: 12),
+              Text(
+                title,
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 16,
+                  height: 1.25,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              if (sub.isNotEmpty) ...[
+                const SizedBox(height: 3),
+                Text(
+                  sub,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 13.5, color: Brand.grey),
+                ),
+              ],
+            ],
+          ),
+        ),
+        if (corner != null) Positioned(top: 2, right: 2, child: corner!),
+      ],
+    ),
+  );
+}
+
+/// "1 file", "2 files"
+String countOf(int n, String one) => '$n $one${n == 1 ? '' : 's'}';
 
 /// Call and WhatsApp buttons. Shows nothing when there is no phone number.
 class ContactButtons extends StatelessWidget {
@@ -177,27 +317,33 @@ class ContactButtons extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (phone.trim().isEmpty) {
-      return const Text('No phone number was given.',
-          style: TextStyle(fontSize: 15, color: Brand.grey));
+      return const Text(
+        'No phone number was given.',
+        style: TextStyle(fontSize: 15, color: Brand.grey),
+      );
     }
-    return Row(children: [
-      Expanded(
-        child: FilledButton.icon(
-          style: FilledButton.styleFrom(backgroundColor: Brand.whatsapp),
-          onPressed: () => openWhatsApp(context, phone: phone, text: text),
-          icon: const Icon(Icons.chat_rounded),
-          label: const Text('WhatsApp'),
+    return Row(
+      children: [
+        Expanded(
+          child: FilledButton.icon(
+            style: FilledButton.styleFrom(backgroundColor: Brand.whatsapp),
+            onPressed: () => openWhatsApp(context, phone: phone, text: text),
+            icon: const Icon(Icons.chat_rounded),
+            label: const Text('WhatsApp'),
+          ),
         ),
-      ),
-      const SizedBox(width: 10),
-      Expanded(
-        child: OutlinedButton.icon(
-          onPressed: () => openLink(context,
-              'tel:${phone.replaceAll(RegExp(r'[^\d+]'), '')}'),
-          icon: const Icon(Icons.call_rounded),
-          label: const Text('Call'),
+        const SizedBox(width: 10),
+        Expanded(
+          child: OutlinedButton.icon(
+            onPressed: () => openLink(
+              context,
+              'tel:${phone.replaceAll(RegExp(r'[^\d+]'), '')}',
+            ),
+            icon: const Icon(Icons.call_rounded),
+            label: const Text('Call'),
+          ),
         ),
-      ),
-    ]);
+      ],
+    );
   }
 }

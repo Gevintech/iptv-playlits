@@ -20,9 +20,9 @@ class _ShellState extends State<Shell> {
   final _opened = {0};
 
   void _select(int i) => setState(() {
-        _tab = i;
-        _opened.add(i);
-      });
+    _tab = i;
+    _opened.add(i);
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -40,27 +40,36 @@ class _ShellState extends State<Shell> {
         if (!popped) _select(0);
       },
       child: Scaffold(
-        body: IndexedStack(index: _tab, children: [
-          for (final (i, p) in pages.indexed)
-            _opened.contains(i) ? p : const SizedBox.shrink(),
-        ]),
+        // Pages run on behind the floating bar and leave room at their end.
+        extendBody: true,
+        body: IndexedStack(
+          index: _tab,
+          children: [
+            for (final (i, p) in pages.indexed)
+              _opened.contains(i) ? p : const SizedBox.shrink(),
+          ],
+        ),
         bottomNavigationBar: ListenableBuilder(
           listenable: store,
           builder: (_, _) => BottomBar(
-              index: _tab, onSelect: _select, shopBadge: store.cartCount),
+            index: _tab,
+            onSelect: _select,
+            shopBadge: store.cartCount,
+          ),
         ),
       ),
     );
   }
 }
 
-/// White bar. The open page has an orange tab around its icon and name.
+/// White bar that floats above the bottom of the screen. The open page has an orange tab around its icon and name.
 class BottomBar extends StatelessWidget {
-  const BottomBar(
-      {super.key,
-      required this.index,
-      required this.onSelect,
-      this.shopBadge = 0});
+  const BottomBar({
+    super.key,
+    required this.index,
+    required this.onSelect,
+    this.shopBadge = 0,
+  });
   final int index;
   final int shopBadge;
   final ValueChanged<int> onSelect;
@@ -75,20 +84,41 @@ class BottomBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => DecoratedBox(
-        decoration: const BoxDecoration(
-            color: Colors.white,
-            border: Border(top: BorderSide(color: Brand.line))),
-        child: SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-            child: Row(children: [
-              for (final (i, item) in _items.indexed)
-                Expanded(child: _tab(context, i, item.$1, item.$2)),
-            ]),
-          ),
+    // Lets the page fade out under the bar.
+    decoration: const BoxDecoration(
+      gradient: LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        stops: [0, .6],
+        colors: [Color(0x00FFFFFF), Colors.white],
+      ),
+    ),
+    child: SafeArea(
+      top: false,
+      minimum: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+      child: Container(
+        padding: const EdgeInsets.all(7),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(28),
+          border: Border.all(color: Brand.line),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x2E1D2F45),
+              blurRadius: 24,
+              offset: Offset(0, 8),
+            ),
+          ],
         ),
-      );
+        child: Row(
+          children: [
+            for (final (i, item) in _items.indexed)
+              Expanded(child: _tab(context, i, item.$1, item.$2)),
+          ],
+        ),
+      ),
+    ),
+  );
 
   Widget _tab(BuildContext context, int i, IconData icon, String name) {
     final on = i == index;
@@ -97,30 +127,39 @@ class BottomBar extends StatelessWidget {
       button: true,
       selected: on,
       child: InkWell(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(21),
         onTap: () => onSelect(i),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 180),
           margin: const EdgeInsets.symmetric(horizontal: 2),
           padding: const EdgeInsets.symmetric(vertical: 7),
           decoration: BoxDecoration(
-              color: on ? Brand.main : Colors.white,
-              borderRadius: BorderRadius.circular(14)),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Badge(
-              isLabelVisible: i == 3 && shopBadge > 0,
-              label: Text('$shopBadge'),
-              backgroundColor: Brand.navy,
-              child: Icon(icon, color: color, size: 25),
-            ),
-            const SizedBox(height: 2),
-            Text(name,
+            color: on ? Brand.main : Colors.white,
+            borderRadius: BorderRadius.circular(21),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Badge(
+                isLabelVisible: i == 3 && shopBadge > 0,
+                label: Text('$shopBadge'),
+                backgroundColor: Brand.navy,
+                child: Icon(icon, color: color, size: 25),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                name,
                 maxLines: 1,
                 textScaler: MediaQuery.textScalerOf(context)
                     .clamp(maxScaleFactor: 1.15),
                 style: TextStyle(
-                    color: color, fontSize: 13, fontWeight: FontWeight.w600)),
-          ]),
+                  color: color,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

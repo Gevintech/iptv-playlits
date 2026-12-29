@@ -48,8 +48,10 @@ const sections = [
     F('partId', 'Part', Kind.ref, ref: Col.parts, need: true),
     F('phones', 'Phones that use the same part', Kind.lines,
         need: true, hint: 'One phone on each line'),
+    F('brandId', 'Also show under this brand (optional)', Kind.ref,
+        ref: Col.brands),
     F('note', 'Note', Kind.long),
-  ], titleKey: 'phones', subKeys: ['partId']),
+  ], titleKey: 'phones', subKeys: ['partId', 'brandId']),
   Section(Col.files, 'Files & guides', 'file', Icons.description_rounded, [
     F('title', 'Title', Kind.text, need: true),
     F('kind', 'Type', Kind.choice, start: 'pdf', options: {
@@ -63,8 +65,16 @@ const sections = [
         hint: 'Paste a Google Drive, YouTube or web link'),
     F('text', 'Guide text', Kind.long, hint: 'Only for a written guide'),
     F('modelId', 'Show under this phone', Kind.ref, ref: Col.models),
-    F('folderId', 'Show in this folder', Kind.ref, ref: Col.folders),
-  ], titleKey: 'title', subKeys: ['modelId', 'folderId'], newest: true),
+    F('section', 'Section on the phone page', Kind.choice,
+        start: 'Hardware solution', options: {
+          'Hardware solution': 'Hardware solution',
+          'Schematic diagram': 'Schematic diagram',
+          'Board layout': 'Board layout',
+          'Common faults': 'Common faults',
+          'Software': 'Software',
+        }),
+    F('folderId', 'Or show in this folder', Kind.ref, ref: Col.folders),
+  ], titleKey: 'title', subKeys: ['modelId', 'section', 'folderId'], newest: true),
   Section(Col.models, 'Phones', 'phone', Icons.smartphone_rounded, [
     F('brandId', 'Brand', Kind.ref, ref: Col.brands, need: true),
     F('name', 'Phone name', Kind.text, need: true),
@@ -74,6 +84,9 @@ const sections = [
     F('name', 'Name', Kind.text, need: true),
     F('color', 'Colour', Kind.color, start: 'E85D04'),
     F('logo', 'Logo (optional)', Kind.image),
+    F('aliases', 'Other names (optional)', Kind.lines,
+        hint: 'One on each line, like Redmi and Poco.\n'
+            'Lists with these names show under this brand.'),
     _order,
   ]),
   Section(Col.parts, 'Part types', 'part', Icons.category_rounded, [

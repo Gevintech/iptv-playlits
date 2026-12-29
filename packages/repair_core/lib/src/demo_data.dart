@@ -69,6 +69,9 @@ Map<String, Map<String, Map<String, dynamic>>> demoData() {
       'm4': {'brandId': 'itel', 'name': 'itel A60', 'code': 'A662L'},
       'm5': {'brandId': 'samsung', 'name': 'Galaxy A12', 'code': 'SM-A125F'},
       'm6': {'brandId': 'xiaomi', 'name': 'Redmi 9A', 'code': 'M2006C3LG'},
+      'm7': {'brandId': 'apple', 'name': 'iPhone 12 mini'},
+      'm8': {'brandId': 'apple', 'name': 'iPhone 12 Pro Max'},
+      'm9': {'brandId': 'apple', 'name': 'iPhone 15 Pro'},
     },
     Col.folders: ordered({
       'f1': {'name': 'Basic Learning'},
@@ -78,6 +81,19 @@ Map<String, Map<String, Map<String, dynamic>>> demoData() {
       'f5': {'name': 'Video Lessons'},
     }),
     Col.files: {
+      for (final (i, title) in [
+        'Back camera', 'Battery', 'Charging', 'Component names',
+        'Front camera', 'LCD', 'LCD light', 'Mic and speaker', //
+      ].indexed)
+        for (final phone in ['m1', 'm9'])
+          'hw_${phone}_$i': {
+            'title': title,
+            'section': 'Hardware solution',
+            'kind': 'pdf',
+            'url': 'asset:sample.pdf',
+            'modelId': phone,
+            'createdAt': now,
+          },
       'file1': {
         'title': 'How to read a schematic (sample PDF)',
         'kind': 'pdf',
@@ -87,6 +103,7 @@ Map<String, Map<String, Map<String, dynamic>>> demoData() {
       },
       'file2': {
         'title': 'Sample schematic',
+        'section': 'Schematic diagram',
         'kind': 'pdf',
         'url': 'asset:sample.pdf',
         'modelId': 'm1',
@@ -141,11 +158,11 @@ Map<String, Map<String, Map<String, dynamic>>> demoData() {
       'battery': {'name': 'Battery', 'icon': 'battery'},
       'frame': {'name': 'Middle Frame', 'icon': 'frame'},
       'backcover': {'name': 'Back Cover', 'icon': 'cover'},
-      'powerflex': {'name': 'Power / Volume Flex', 'icon': 'power'},
+      'powerflex': {'name': 'Power / Volume', 'icon': 'power'},
       'charging': {'name': 'Charging Board', 'icon': 'charging'},
       'sim': {'name': 'SIM Tray / Slot', 'icon': 'sim'},
       'camglass': {'name': 'Camera Glass', 'icon': 'camera'},
-      'speaker': {'name': 'Ringer / Loudspeaker', 'icon': 'speaker'},
+      'speaker': {'name': 'Loud speaker', 'icon': 'speaker'},
       'backpanel': {'name': 'Back Panel', 'icon': 'panel'},
       'mainflex': {'name': 'Main Flex', 'icon': 'flex'},
       'finger': {'name': 'Fingerprint Flex', 'icon': 'finger'},
@@ -165,6 +182,11 @@ Map<String, Map<String, Map<String, dynamic>>> demoData() {
           'itel A60', 'itel A60s', 'Infinix Smart 7', 'Tecno Spark 10',
           'Tecno Pop 7', 'Tecno Pop 7 Pro', //
         ],
+        'note': _sampleNote,
+      },
+      'c5': {
+        'partId': 'display',
+        'phones': ['Redmi 9A', 'Redmi 9C', 'Poco C3'],
         'note': _sampleNote,
       },
       'c3': {
