@@ -1,0 +1,124 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function signedIn() { return request.auth != null; }
+    function isAdmin() {
+      return signedIn()
+        && exists(/databases/$(db)/documents/admins/$(request.auth.uid));
+    }
+    // A user with a profile that an admin has not blocked.
+    function activeUser() {
+      let profile = /databases/$(db)/documents/users/$(request.auth.uid);
+      return exists(profile) && get(profile).data.get('blocked', false) != true;
+    }
+    function isText(field, max) {
+      return request.resource.data[field] is string
+        && request.resource.data[field].size() <= max;
+    }
+    function filled(field, max) {
+      return isText(field, max) && request.resource.data[field].size() > 0;
+    }
+
+    // Admins are added by hand in the Firebase console, never from an app.
+    match /admins/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+    }
+
+    // Everyone can read the content; only admins can change it.
+    match /{col}/{id} {
+      allow read: if col in ['settings', 'banners', 'brands', 'models',
+        'folders', 'files', 'parts', 'compat', 'ics', 'products', 'services',
+        'notices'];
+      allow write: if isAdmin() && col in ['settings', 'banners', 'brands',
+        'models', 'folders', 'files', 'parts', 'compat', 'ics', 'products',
+        'services', 'notices', 'listings', 'technicians', 'orders',
+        'requests', 'users'];
+    }
+
+    match /users/{uid} {
+      function mine() { return signedIn() && request.auth.uid == uid; }
+      function goodProfile() {
+        return request.resource.data.keys()
+            .hasOnly(['name', 'phone', 'email', 'createdAt', 'blocked'])
+          && isText('name', 100) && isText('phone', 40);
+      }
+      allow read: if mine() || isAdmin();
+      allow create: if mine() && goodProfile()
+        && !('blocked' in request.resource.data);
+      allow update: if mine() && goodProfile()
+        && !request.resource.data.diff(resource.data).affectedKeys()
+            .hasAny(['blocked']);
+      // A blocked user cannot delete the profile to get unblocked.
+      allow delete: if mine() && resource.data.get('blocked', false) != true;
+    }
+
+    match /listings/{id} {
+      function owner() {
+        return signedIn() && resource.data.ownerId == request.auth.uid;
+      }
+      allow read: if resource.data.status == 'approved' || owner() || isAdmin();
+      allow create: if signedIn() && activeUser()
+        && request.resource.data.keys().hasOnly(['title', 'price', 'location',
+          'details', 'phone', 'condition', 'image', 'ownerId', 'ownerName',
+          'status', 'createdAt'])
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && filled('title', 100) && isText('details', 2000)
+        && isText('location', 100) && isText('phone', 40)
+        && isText('condition', 30) && isText('image', 2000)
+        && isText('ownerName', 100)
+        && request.resource.data.price is number
+        && request.resource.data.price >= 0;
+      // The seller may only mark a live item as sold.
+      allow update: if owner() && resource.data.status == 'approved'
+        && request.resource.data.status == 'sold'
+        && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['status']);
+      allow delete: if owner();
+    }
+
+    match /technicians/{uid} {
+      function mine() { return signedIn() && request.auth.uid == uid; }
+      allow read: if mine() || isAdmin()
+        || resource.data.status == 'approved';
+      // Every change goes back to "pending" so an admin sees it first.
+      allow create, update: if mine() && activeUser()
+        && request.resource.data.keys().hasOnly(['name', 'phone', 'location',
+          'skill', 'status', 'createdAt'])
+        && request.resource.data.status == 'pending'
+        && filled('name', 100) && isText('phone', 40)
+        && isText('location', 200) && isText('skill', 500);
+      allow delete: if mine();
+    }
+
+    match /orders/{id} {
+      allow read: if isAdmin()
+        || (signedIn() && resource.data.userId == request.auth.uid);
+      allow create: if signedIn() && activeUser()
+        && request.resource.data.keys().hasOnly(['type', 'items', 'total',
+          'name', 'phone', 'address', 'note', 'userId', 'status', 'createdAt'])
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.status == 'new'
+        && request.resource.data.type in ['product', 'service']
+        && request.resource.data.items is list
+        && request.resource.data.items.size() > 0
+        && request.resource.data.items.size() <= 50
+        && request.resource.data.total is number
+        && request.resource.data.total >= 0
+        && filled('name', 200) && filled('phone', 40)
+        && isText('address', 300) && isText('note', 2000);
+    }
+
+    match /requests/{id} {
+      allow read: if isAdmin()
+        || (signedIn() && resource.data.userId == request.auth.uid);
+      allow create: if signedIn() && activeUser()
+        && request.resource.data.keys().hasOnly(['text', 'userId', 'name',
+          'phone', 'status', 'reply', 'createdAt'])
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.status == 'new'
+        && request.resource.data.reply == ''
+        && filled('text', 1000) && isText('name', 100) && isText('phone', 40);
+    }
+  }
+}

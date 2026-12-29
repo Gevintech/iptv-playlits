@@ -1,0 +1,217 @@
+import 'dart:io';
+
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:repair_core/repair_core.dart';
+import 'package:repairlink/main.dart';
+import 'package:repairlink/others.dart';
+import 'package:repairlink/shop.dart';
+import 'package:repairlink/store.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// `flutter test --update-goldens --dart-define=SHOTS=true` saves pictures of
+/// the main pages in test/shots.
+const shots = bool.fromEnvironment('SHOTS');
+
+Future<void> settle(WidgetTester t) async {
+  // The moving announcement never stops, so pumpAndSettle cannot be used.
+  for (var i = 0; i < 12; i++) {
+    await t.pump(const Duration(milliseconds: 60));
+  }
+}
+
+Future<void> start(WidgetTester t, {double scale = 1, Size? size}) async {
+  SharedPreferences.setMockInitialValues({});
+  backend = await DemoBackend.open();
+  store = await Store.open();
+  t.view.devicePixelRatio = 2;
+  t.view.physicalSize = (size ?? const Size(360, 800)) * 2;
+  t.platformDispatcher.textScaleFactorTestValue = scale;
+  addTearDown(t.view.reset);
+  addTearDown(t.platformDispatcher.clearAllTestValues);
+  await t.pumpWidget(const RepairLinkApp());
+  await settle(t);
+}
+
+Future<void> shot(WidgetTester t, String name) async {
+  if (shots) {
+    await expectLater(
+        find.byType(MaterialApp), matchesGoldenFile('shots/$name.png'));
+  }
+}
+
+Future<void> tap(WidgetTester t, Finder f) async {
+  // Long pages only build what is near the screen, so scroll until it exists.
+  final down = find.byWidgetPredicate((w) =>
+      w is Scrollable && axisDirectionToAxis(w.axisDirection) == Axis.vertical);
+  for (var i = 0; i < 15 && f.evaluate().isEmpty; i++) {
+    await t.drag(down.hitTestable().first, const Offset(0, -250),
+        warnIfMissed: false);
+    await settle(t);
+  }
+  await t.ensureVisible(f);
+  await settle(t);
+  await t.tap(f);
+  await settle(t);
+}
+
+Future<void> back(WidgetTester t) async {
+  await t.pageBack();
+  await settle(t);
+}
+
+Finder input(String label) => find.byKey(ValueKey(label));
+
+Future<void> signUp(WidgetTester t) async {
+  await tap(t, find.text('I am new. Create an account'));
+  await t.enterText(input('Your name'), 'Ann');
+  await t.enterText(input('Phone number'), '0700000000');
+  await t.enterText(input('Email'), 'ann@example.com');
+  await t.enterText(input('Password'), 'secret1');
+  await tap(t, find.widgetWithText(FilledButton, 'Create account'));
+}
+
+void main() {
+  setUpAll(() async {
+    const dir = '../../packages/repair_core/assets/fonts';
+    final poppins = FontLoader('packages/repair_core/Poppins');
+    for (final w in ['Regular', 'Medium', 'SemiBold', 'Bold']) {
+      poppins.addFont(File('$dir/Poppins-$w.ttf')
+          .readAsBytes()
+          .then((b) => ByteData.sublistView(b)));
+    }
+    await poppins.load();
+    if (shots) {
+      final root = Platform.environment['FLUTTER_ROOT'];
+      final icons = FontLoader('MaterialIcons')
+        ..addFont(File(
+                '$root/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf')
+            .readAsBytes()
+            .then((b) => ByteData.sublistView(b)));
+      await icons.load();
+    }
+  });
+
+  testWidgets('searching a phone shows the parts that fit it', (t) async {
+    await start(t);
+    await shot(t, '1_home');
+    await tap(t, find.text('Search phone, like Spark 7'));
+    await t.enterText(find.byType(TextField), 'spark7');
+    await settle(t);
+    expect(find.text('Parts that fit'), findsOneWidget);
+    expect(find.text('Same part for 7 phones'), findsOneWidget);
+    await shot(t, '2_search');
+  });
+
+  testWidgets('a missing phone leads to asking for it', (t) async {
+    await start(t);
+    await tap(t, find.text('Battery'));
+    await shot(t, '3_part');
+    await t.enterText(find.byType(TextField), 'Zed 99');
+    await settle(t);
+    await tap(t, find.text('Ask us to add it'));
+    expect(find.text('Battery for Zed 99'), findsOneWidget);
+    await tap(t, find.text('Send'));
+    await signUp(t);
+    final saved = await backend.watch(Col.requests).first;
+    expect(saved.single.s('text'), 'Battery for Zed 99');
+    expect(saved.single.s('name'), 'Ann');
+  });
+
+  testWidgets('a folder opens a guide', (t) async {
+    await start(t);
+    await tap(t, find.text('Common Faults'));
+    await shot(t, '4_folders');
+    await tap(t, find.text('Phone does not charge'));
+    expect(find.textContaining('Try another cable'), findsOneWidget);
+    await shot(t, '5_guide');
+  });
+
+  testWidgets('buying: cart, login, order, then it shows in My orders',
+      (t) async {
+    await start(t);
+    await tap(t, find.text('Shop'));
+    await tap(t, find.text('Add to cart').first);
+    await shot(t, '6_shop');
+    await tap(t, find.text('Open cart (1)'));
+    await tap(t, find.byTooltip('More'));
+    expect(find.text('UGX 130,000'), findsOneWidget);
+    await tap(t, find.text('Order now'));
+    await signUp(t);
+    await t.enterText(input('Where should we bring it?'), 'Kampala Road');
+    await tap(t, find.text('Send order'));
+    expect(store.cartCount, 0);
+    final o = (await backend.watch(Col.orders).first).single;
+    expect(o.n('total'), 130000);
+    expect(o.s('status'), 'new');
+    t.state<NavigatorState>(find.byType(Navigator).first).push(
+        MaterialPageRoute<void>(builder: (_) => const OrdersScreen()));
+    await settle(t);
+    expect(find.text('2 × Digital Multimeter'), findsOneWidget);
+  });
+
+  testWidgets('a new item for sale waits for approval', (t) async {
+    await start(t);
+    await tap(t, find.text('Buy & Sell'));
+    await shot(t, '7_market');
+    await tap(t, find.text('Sell something'));
+    await signUp(t);
+    await tap(t, find.text('Post my item'));
+    expect(find.text('Please fill this in'), findsWidgets);
+    await t.enterText(input('What are you selling?'), 'Old charger');
+    await t.enterText(input('Price (UGX)'), '5,000');
+    await t.enterText(input('Where are you? (town)'), 'Gulu');
+    await tap(t, find.text('Post my item'));
+    final mine = (await backend.watch(Col.listings).first)
+        .firstWhere((d) => d.s('title') == 'Old charger');
+    expect(mine.s('status'), 'pending');
+    expect(mine.n('price'), 5000);
+    expect(find.text('Old charger'), findsNothing);
+  });
+
+  testWidgets('a blocked user cannot order', (t) async {
+    await start(t);
+    await backend.signIn('bad@example.com', 'secret1');
+    await backend
+        .set(Col.users, backend.user.value!.uid, {'blocked': true});
+    await tap(t, find.text('Others'));
+    await shot(t, '8_others');
+    await tap(t, find.text('Services'));
+    await tap(t, find.text('Ask for this').first);
+    expect(find.byType(OrderScreen), findsNothing);
+    expect(find.textContaining('blocked'), findsOneWidget);
+  });
+
+  testWidgets('back goes to Home before leaving the app', (t) async {
+    await start(t);
+    await tap(t, find.text('Find IC'));
+    expect(find.text('BQ25601'), findsOneWidget);
+    await t.binding.handlePopRoute();
+    await settle(t);
+    expect(find.text('Hardware Solution').hitTestable(), findsOneWidget);
+  });
+
+  for (final (name, size, scale) in [
+    ('small phone, big letters', const Size(320, 640), 1.5),
+    ('tablet', const Size(800, 1200), 1.0),
+  ]) {
+    testWidgets('every page fits: $name', (t) async {
+      await start(t, size: size, scale: scale);
+      await t.drag(find.byType(ListView).first, const Offset(0, -900));
+      await settle(t);
+      for (final tab in ['Find IC', 'Buy & Sell', 'Shop', 'Others']) {
+        await tap(t, find.text(tab).last);
+      }
+      for (final page in [
+        'Saved', 'Services', 'Technicians', 'Ask for an item', //
+        'Notifications', 'My account',
+      ]) {
+        await t.scrollUntilVisible(find.text(page), 200,
+            scrollable: find.byType(Scrollable).last);
+        await tap(t, find.text(page));
+        await back(t);
+      }
+    });
+  }
+}

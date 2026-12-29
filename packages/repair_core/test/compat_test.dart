@@ -1,0 +1,66 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:repair_core/src/compat.dart';
+
+void main() {
+  test('reads a wrapped, numbered list copied from WhatsApp', () {
+    final g = parseCompatText('''
+3. Tecno KE5 = Tecno KE5S = Tecno KE5K
+= Tecno KE5S = Tecno Spark 6 GO = Tecno
+Spark GO 2020 = SPARKGO 2021 = kg6 = tecno
+spark 8 = Infinix Hot 10 Lite ✅
+4. Itel a60 = itel a60s = X6516
+= X6515 = Spark10 =Pop7
+''');
+    expect(g, hasLength(2));
+    expect(g[0], [
+      'Tecno KE5', 'Tecno KE5S', 'Tecno KE5K', 'Tecno Spark 6 GO', //
+      'Tecno Spark GO 2020', 'SPARKGO 2021', 'kg6', 'tecno spark 8',
+      'Infinix Hot 10 Lite',
+    ]);
+    expect(g[1],
+        ['Itel a60', 'itel a60s', 'X6516', 'X6515', 'Spark10', 'Pop7']);
+  });
+
+  test('without numbers, each line is its own group', () {
+    expect(parseCompatText('A1 = A2\nB1 = B2\n\nlonely\n'), [
+      ['A1', 'A2'],
+      ['B1', 'B2'],
+    ]);
+  });
+
+  test('a line ending in = continues, a new number never does', () {
+    expect(parseCompatText('A1 =\nA2\nB1 = B2'), [
+      ['A1', 'A2'],
+      ['B1', 'B2'],
+    ]);
+    expect(parseCompatText('1. A1 = A2\n2) B1 = B2'), hasLength(2));
+  });
+
+  test('plus models stay different', () {
+    expect(parseCompatText('Redmi Note 9 = Redmi Note 9+').single,
+        ['Redmi Note 9', 'Redmi Note 9+']);
+  });
+
+  test('search ignores spaces, case and word order', () {
+    for (final q in ['spark7', 'SPARK 7', '7 spark', 'tecno spa', '']) {
+      expect(phoneMatches('Tecno Spark 7', q), isTrue, reason: q);
+    }
+    expect(phoneMatches('Tecno Spark 7', 'spark 8'), isFalse);
+  });
+
+  test('exact phone ranks above longer names', () {
+    expect(matchRank(['Tecno Spark 7'], 'tecno spark 7'),
+        lessThan(matchRank(['Tecno Spark 7T'], 'tecno spark 7')));
+  });
+
+  test('Google Drive share links become file links', () {
+    expect(directLink('https://drive.google.com/file/d/AbC_1-2/view?usp=x'),
+        'https://drive.google.com/uc?export=download&id=AbC_1-2');
+    expect(directLink('https://example.com/a.pdf'), 'https://example.com/a.pdf');
+  });
+
+  test('money', () {
+    expect(thousands(950), '950');
+    expect(thousands(1250000), '1,250,000');
+  });
+}

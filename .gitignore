@@ -1,0 +1,3 @@
+apps/*/test/shots/
+.dart_tool/
+build/

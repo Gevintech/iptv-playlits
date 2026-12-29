@@ -1,0 +1,44 @@
+# Connect Repair Link to Firebase
+
+Open <https://console.firebase.google.com> and choose **repair-link-b43cc**.
+Email login and the database are already on.
+
+## 1. Publish the security rules (needed)
+
+1. Go to **Firestore Database → Rules**.
+2. Delete what is there. Paste everything from `firebase/firestore.rules`.
+3. Tap **Publish**.
+
+Until you do this, the app says "Could not load this".
+
+## 2. Make yourself the admin (needed)
+
+1. Open the **users app**. Go to **Others → My account** and create an account.
+2. Open the **admin app**. Log in with the same email and password.
+3. It shows your ID. Tap **Copy ID**.
+4. In Firebase go to **Firestore Database → Data → Start collection**.
+   - Collection ID: `admins`
+   - Document ID: paste your ID
+   - Field: `role`, value: `owner`
+5. Tap **Save**, then tap **Check again** in the admin app.
+
+## 3. Fill the app (needed)
+
+In the admin app tap **Fill my app**. This adds brands, part types, folders
+and basic guides. Then add your own lists: **Universal lists → Paste list**.
+
+## 4. Uploading photos and PDFs (optional)
+
+Firebase asks for a bank card (the Blaze plan) before it stores files.
+
+- **With it:** turn on **Storage**, then paste `firebase/storage.rules` into
+  **Storage → Rules** and publish.
+- **Without it:** upload files to Google Drive, share them with "Anyone with
+  the link", and paste the link in the admin app. Sellers cannot add photos.
+
+## 5. Fix the package name (before the Play Store)
+
+The Android app in Firebase is registered as `Com.gevintech.repairlink`, with a
+capital C. The real name is all lowercase. In **Project settings → Add app →
+Android**, register `com.gevintech.repairlink`, then put the new
+`mobilesdk_app_id` in `packages/repair_core/lib/src/firebase_config.dart`.
