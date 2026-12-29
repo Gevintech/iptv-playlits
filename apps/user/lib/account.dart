@@ -3,6 +3,7 @@ import 'package:repair_core/repair_core.dart';
 
 import 'market.dart';
 import 'store.dart';
+import 'traces.dart';
 
 /// Sign up and log in. It is the first page for new people, and it is also
 /// opened on top of a page that needs an account; then it closes itself.
@@ -94,7 +95,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             onPressed: _forgot,
                             child: const Text('I forgot my password',
                                 style: TextStyle(
-                                    fontSize: 15, color: Brand.orangeDark)),
+                                    fontSize: 15, color: Brand.mainDark)),
                           ),
                         ),
                       const SizedBox(height: 6),
@@ -124,51 +125,32 @@ class _LoginScreenState extends State<LoginScreen> {
       );
 }
 
-/// Curved orange top, the same shape as on the Home page.
+/// Name of the app and a title, over a faint circuit drawing.
 class _AuthHeader extends StatelessWidget {
   const _AuthHeader({required this.title, required this.text});
   final String title;
   final String text;
 
   @override
-  Widget build(BuildContext context) => Container(
-        width: double.infinity,
-        clipBehavior: Clip.antiAlias,
-        decoration: const BoxDecoration(
-          color: Brand.orange,
-          borderRadius: BorderRadius.vertical(bottom: Radius.circular(32)),
+  Widget build(BuildContext context) => CustomPaint(
+        painter: const TracePainter(Color(0x40E85D04), lines: 2),
+        child: Container(
+          width: double.infinity,
+          padding: EdgeInsets.fromLTRB(
+              20, MediaQuery.paddingOf(context).top + 18, 20, 0),
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            if (Navigator.canPop(context)) const BackButton(),
+            const RepairLinkName(size: 22),
+            const SizedBox(height: 40),
+            Text(title,
+                style: const TextStyle(
+                    fontSize: 28, height: 1.2, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 4),
+            Text(text,
+                style: const TextStyle(fontSize: 16.5, color: Brand.grey)),
+          ]),
         ),
-        child: Stack(children: [
-          Positioned(
-            right: -24,
-            bottom: -30,
-            child: Icon(Icons.phone_android_rounded,
-                size: 170, color: Colors.white.withValues(alpha: .16)),
-          ),
-          Padding(
-            padding: EdgeInsets.fromLTRB(
-                20, MediaQuery.paddingOf(context).top + 18, 20, 28),
-            child:
-                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              if (Navigator.canPop(context))
-                const BackButton(color: Colors.white),
-              const RepairLinkName(size: 24),
-              const SizedBox(height: 26),
-              Text(title,
-                  style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 28,
-                      height: 1.2,
-                      fontWeight: FontWeight.w700)),
-              const SizedBox(height: 4),
-              Text(text,
-                  style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 16.5,
-                      fontWeight: FontWeight.w500)),
-            ]),
-          ),
-        ]),
       );
 }
 
@@ -180,10 +162,10 @@ class RepairLinkName extends StatelessWidget {
   Widget build(BuildContext context) => Text.rich(
         const TextSpan(children: [
           TextSpan(text: 'Repair'),
-          TextSpan(text: 'Link', style: TextStyle(color: Color(0xFFFFE14A))),
+          TextSpan(text: 'Link', style: TextStyle(color: Brand.navy)),
         ]),
         style: TextStyle(
-            color: Colors.white,
+            color: Brand.main,
             fontSize: size,
             height: 1.1,
             letterSpacing: -.5,

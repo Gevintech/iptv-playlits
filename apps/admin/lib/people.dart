@@ -23,9 +23,9 @@ class StatusTabs extends StatelessWidget {
           appBar: AppBar(
             title: Text(title),
             bottom: TabBar(
-              labelColor: Colors.white,
-              unselectedLabelColor: Colors.white,
-              indicatorColor: Colors.white,
+              labelColor: Brand.mainDark,
+              unselectedLabelColor: Brand.grey,
+              indicatorColor: Brand.main,
               indicatorWeight: 4,
               labelStyle: const TextStyle(
                   fontFamily: 'packages/repair_core/Poppins',

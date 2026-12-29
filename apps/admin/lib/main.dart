@@ -262,7 +262,7 @@ class _Todo extends StatelessWidget {
         child: TapCard(
           onTap: () => go<void>(context, page),
           child: Row(children: [
-            Icon(icon, color: Brand.orange, size: 28),
+            Icon(icon, color: Brand.main, size: 28),
             const SizedBox(width: 14),
             Expanded(
                 child: Text(label,
@@ -277,7 +277,7 @@ class _Todo extends StatelessWidget {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(
-                      color: (n ?? 0) > 0 ? Brand.orangeDark : Brand.paper,
+                      color: (n ?? 0) > 0 ? Brand.mainDark : Brand.paper,
                       borderRadius: BorderRadius.circular(20)),
                   child: Text(n == null ? '–' : '$n',
                       textAlign: TextAlign.center,
@@ -303,7 +303,7 @@ class _Tile extends StatelessWidget {
   Widget build(BuildContext context) => TapCard(
         onTap: onTap,
         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Icon(icon, color: Brand.orange, size: 32),
+          Icon(icon, color: Brand.main, size: 32),
           const SizedBox(height: 8),
           Text(label,
               maxLines: 1,

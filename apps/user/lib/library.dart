@@ -6,6 +6,7 @@ import 'common.dart';
 import 'others.dart';
 import 'search.dart';
 
+/// Brand as a round badge with its name below.
 class BrandTile extends StatelessWidget {
   const BrandTile(this.brand, {super.key});
   final Doc brand;
@@ -13,46 +14,36 @@ class BrandTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = colorOf(brand.s('color'));
+    final name = brand.s('name');
     return Semantics(
       button: true,
-      label: brand.s('name'),
+      label: name,
       excludeSemantics: true,
-      child: Container(
-        width: 92,
-        height: 92,
-        margin: const EdgeInsets.only(bottom: 12),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          boxShadow: const [
-            BoxShadow(
-                color: Color(0x1C000000), blurRadius: 8, offset: Offset(0, 3)),
-          ],
-        ),
-        padding: const EdgeInsets.all(6),
-        child: Material(
-          color: color,
-          clipBehavior: Clip.antiAlias,
-          borderRadius: BorderRadius.circular(12),
-          child: InkWell(
-            onTap: () => go<void>(context, BrandScreen(brand)),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: () => go<void>(context, BrandScreen(brand)),
+        child: Column(children: [
+          const SizedBox(height: 6),
+          Container(
+            width: 58,
+            height: 58,
+            clipBehavior: Clip.antiAlias,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+                shape: BoxShape.circle, color: color.withValues(alpha: .12)),
             child: brand.s('logo').isNotEmpty
-                ? AppImage(brand.s('logo'))
-                : Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(6),
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(brand.s('name'),
-                            style: TextStyle(
-                                color: textOn(color),
-                                fontSize: 19,
-                                fontWeight: FontWeight.w700)),
-                      ),
-                    ),
-                  ),
+                ? SizedBox.expand(child: AppImage(brand.s('logo')))
+                : Icon(Icons.smartphone_rounded,
+                    size: 30,
+                    color: color.computeLuminance() > .5 ? Brand.ink : color),
           ),
-        ),
+          const SizedBox(height: 6),
+          Text(name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style:
+                  const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+        ]),
       ),
     );
   }
@@ -115,7 +106,7 @@ class ModelTile extends StatelessWidget {
         child: TapCard(
           onTap: () => go<void>(context, ModelScreen(model)),
           child: Row(children: [
-            const Icon(Icons.smartphone_rounded, color: Brand.orange, size: 28),
+            const Icon(Icons.smartphone_rounded, color: Brand.main, size: 28),
             const SizedBox(width: 14),
             Expanded(
               child: Column(
@@ -177,82 +168,71 @@ class ModelScreen extends StatelessWidget {
       );
 }
 
-/// The yellow folders. A folder can hold files and other folders.
-class FolderTree extends StatelessWidget {
-  const FolderTree({super.key});
-
-  @override
-  Widget build(BuildContext context) => Watch(Col.folders,
-      builder: (context, all) => Column(children: [
-            for (final f in _childrenOf(all, '')) _FolderNode(f, all, 0),
-          ]));
-}
-
 List<Doc> _childrenOf(List<Doc> all, String id) =>
     all.where((f) => f.s('parentId') == id).toList()..sort(byOrder);
 
-class _FolderNode extends StatefulWidget {
-  const _FolderNode(this.folder, this.all, this.depth);
-  final Doc folder;
-  final List<Doc> all;
-  final int depth;
+/// Topics on the Home page. A topic can hold files and other topics.
+class TopicList extends StatelessWidget {
+  const TopicList({super.key});
 
   @override
-  State<_FolderNode> createState() => _FolderNodeState();
+  Widget build(BuildContext context) => Watch(Col.folders,
+      builder: (context, all) => Column(
+          children: [for (final f in _childrenOf(all, '')) _TopicTile(f)]));
 }
 
-class _FolderNodeState extends State<_FolderNode> {
-  bool _open = false;
+class _TopicTile extends StatelessWidget {
+  const _TopicTile(this.folder);
+  final Doc folder;
 
   @override
-  Widget build(BuildContext context) {
-    final subs = _childrenOf(widget.all, widget.folder.id);
-    return Column(children: [
-      Semantics(
-        button: true,
-        expanded: _open,
-        child: InkWell(
-          onTap: () => setState(() => _open = !_open),
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(24 + widget.depth * 20.0, 11, 20, 11),
-            child: Row(children: [
-              Icon(
-                  _open
-                      ? Icons.indeterminate_check_box_outlined
-                      : Icons.add_box_outlined,
-                  color: Brand.grey,
-                  size: 24),
-              const SizedBox(width: 18),
-              Icon(_open ? Icons.folder_open_rounded : Icons.folder_rounded,
-                  color: const Color(0xFFFFC21A), size: 34),
-              const SizedBox(width: 16),
-              Expanded(
-                  child: Text(widget.folder.s('name'),
-                      style: const TextStyle(fontSize: 17))),
-            ]),
-          ),
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: TapCard(
+          onTap: () => go<void>(context, TopicScreen(folder)),
+          child: Row(children: [
+            const IconBox(Icons.menu_book_rounded),
+            const SizedBox(width: 14),
+            Expanded(
+                child: Text(folder.s('name'),
+                    style: const TextStyle(
+                        fontSize: 16.5, fontWeight: FontWeight.w600))),
+            const Icon(Icons.chevron_right_rounded, color: Brand.grey),
+          ]),
         ),
-      ),
-      if (_open) ...[
-        // Depth is limited so folders that point at each other cannot loop.
-        if (widget.depth < 6)
-          for (final s in subs) _FolderNode(s, widget.all, widget.depth + 1),
-        Padding(
-          padding: EdgeInsets.fromLTRB(24 + widget.depth * 20.0, 4, 16, 4),
-          child: Watch(Col.files, field: 'folderId', equals: widget.folder.id,
-              builder: (context, docs) {
-            if (docs.isEmpty && subs.isEmpty) {
-              return const Padding(
-                padding: EdgeInsets.all(12),
-                child: Text('Nothing here yet. Check again soon.',
-                    style: TextStyle(fontSize: 15, color: Brand.grey)),
-              );
-            }
-            docs.sort((a, b) => a.s('title').compareTo(b.s('title')));
-            return Column(children: [for (final d in docs) FileTile(d)]);
-          }),
-        ),
-      ],
-    ]);
-  }
+      );
+}
+
+class TopicScreen extends StatelessWidget {
+  const TopicScreen(this.folder, {super.key});
+  final Doc folder;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: Text(folder.s('name'))),
+        bottomNavigationBar: const AdBanner(),
+        body: Watch(Col.folders,
+            builder: (_, all) => Watch(Col.files,
+                    field: 'folderId',
+                    equals: folder.id, builder: (context, files) {
+                  final subs = _childrenOf(all, folder.id);
+                  if (subs.isEmpty && files.isEmpty) {
+                    return EmptyState(
+                      icon: Icons.menu_book_rounded,
+                      title: 'Nothing here yet',
+                      text: 'Tell us what you want to learn.',
+                      action: 'Ask us',
+                      onAction: () => go<void>(
+                          context, RequestScreen(text: folder.s('name'))),
+                    );
+                  }
+                  files.sort((a, b) => a.s('title').compareTo(b.s('title')));
+                  return ListView(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                      children: [
+                        for (final s in subs) _TopicTile(s),
+                        for (final f in files) FileTile(f),
+                      ]);
+                })),
+      );
 }

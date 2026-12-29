@@ -109,7 +109,7 @@ void main() {
     await t.enterText(input('Email'), 'ben@example.com');
     await t.enterText(input('Password'), 'secret1');
     await tap(t, find.text('Sign up'));
-    expect(find.text('Hardware Solution'), findsOneWidget);
+    expect(find.text('What are you fixing today?'), findsOneWidget);
     expect(backend.user.value!.name, 'Ben');
   });
 
@@ -117,7 +117,7 @@ void main() {
       (t) async {
     await start(t);
     store.rememberAccount();
-    await tap(t, find.text('Others'));
+    await tap(t, find.text('More'));
     await tap(t, find.text('My account'));
     await tap(t, find.text('Log out'));
     expect(find.text('Welcome back'), findsOneWidget);
@@ -125,12 +125,19 @@ void main() {
     await t.enterText(input('Email'), 'ann@example.com');
     await t.enterText(input('Password'), 'secret1');
     await tap(t, find.text('Log in'));
-    expect(find.text('Hardware Solution'), findsOneWidget);
+    expect(find.text('What are you fixing today?'), findsOneWidget);
   });
 
   testWidgets('searching a phone shows the parts that fit it', (t) async {
     await start(t);
     await shot(t, '1_home');
+    if (shots) {
+      await t.drag(find.byType(ListView).first, const Offset(0, -620));
+      await settle(t);
+      await shot(t, '1b_home');
+      await t.drag(find.byType(ListView).first, const Offset(0, 900));
+      await settle(t);
+    }
     await tap(t, find.text('Search phone, like Spark 7'));
     await t.enterText(find.byType(TextField), 'spark7');
     await settle(t);
@@ -186,7 +193,7 @@ void main() {
 
   testWidgets('a new item for sale waits for approval', (t) async {
     await start(t);
-    await tap(t, find.text('Buy & Sell'));
+    await tap(t, find.text('Market'));
     await shot(t, '7_market');
     await tap(t, find.text('Sell something'));
     await tap(t, find.text('Post my item'));
@@ -205,7 +212,7 @@ void main() {
   testWidgets('items go live at once when the admin allows it', (t) async {
     await start(t);
     await backend.set(Col.settings, 'app', {'autoApprove': true});
-    await tap(t, find.text('Buy & Sell'));
+    await tap(t, find.text('Market'));
     await tap(t, find.text('Sell something'));
     await t.enterText(input('What are you selling?'), 'Old charger');
     await t.enterText(input('Price (UGX)'), '5000');
@@ -218,7 +225,7 @@ void main() {
     await start(t);
     await backend
         .set(Col.users, backend.user.value!.uid, {'blocked': true});
-    await tap(t, find.text('Others'));
+    await tap(t, find.text('More'));
     await shot(t, '8_others');
     await tap(t, find.text('Services'));
     await tap(t, find.text('Ask for this').first);
@@ -228,11 +235,11 @@ void main() {
 
   testWidgets('back goes to Home before leaving the app', (t) async {
     await start(t);
-    await tap(t, find.text('Find IC'));
-    expect(find.text('BQ25601'), findsOneWidget);
+    await tap(t, find.text('Parts'));
+    expect(find.text('Fingerprint Flex'), findsOneWidget);
     await t.binding.handlePopRoute();
     await settle(t);
-    expect(find.text('Hardware Solution').hitTestable(), findsOneWidget);
+    expect(find.text('What are you fixing today?').hitTestable(), findsOneWidget);
   });
 
   for (final (name, size, scale) in [
@@ -251,11 +258,11 @@ void main() {
       await start(t, size: size, scale: scale);
       await t.drag(find.byType(ListView).first, const Offset(0, -900));
       await settle(t);
-      for (final tab in ['Find IC', 'Buy & Sell', 'Shop', 'Others']) {
+      for (final tab in ['Parts', 'Market', 'Shop', 'More']) {
         await tap(t, find.text(tab).last);
       }
       for (final page in [
-        'Saved', 'Services', 'Technicians', 'Ask for an item', //
+        'Find IC', 'Saved', 'Services', 'Technicians', 'Ask for an item', //
         'Notifications', 'My account',
       ]) {
         await t.scrollUntilVisible(find.text(page), 200,

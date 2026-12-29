@@ -42,7 +42,7 @@ const appIcons = <String, IconData>{
 
 IconData iconOf(String name) => appIcons[name] ?? Icons.inventory_2_outlined;
 
-Color colorOf(String hex, [Color fallback = Brand.orange]) {
+Color colorOf(String hex, [Color fallback = Brand.main]) {
   final v = int.tryParse(hex.replaceFirst('#', ''), radix: 16);
   return v == null || hex.replaceFirst('#', '').length != 6
       ? fallback
@@ -73,7 +73,7 @@ class AppImage extends StatelessWidget {
   Widget build(BuildContext context) {
     final empty = ColoredBox(
       color: Brand.tint,
-      child: Center(child: Icon(icon, color: Brand.orange, size: 36)),
+      child: Center(child: Icon(icon, color: Brand.main, size: 36)),
     );
     if (url.isEmpty) return empty;
     if (url.startsWith('data:')) {
@@ -167,7 +167,7 @@ class EmptyState extends StatelessWidget {
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(28),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Icon(icon, size: 52, color: Brand.orange),
+            Icon(icon, size: 52, color: Brand.main),
             const SizedBox(height: 14),
             Text(title,
                 textAlign: TextAlign.center,
@@ -378,7 +378,7 @@ class _PhotoFieldState extends State<PhotoField> {
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
                                 Icon(Icons.add_a_photo_outlined,
-                                    size: 40, color: Brand.orange),
+                                    size: 40, color: Brand.main),
                                 SizedBox(height: 8),
                                 Text('Tap to add a photo',
                                     style: TextStyle(

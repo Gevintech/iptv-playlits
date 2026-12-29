@@ -65,7 +65,7 @@ class IcTile extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(14, 10, 4, 10),
           onTap: () => go<void>(context, IcScreen(ic)),
           child: Row(children: [
-            const Icon(Icons.memory_rounded, color: Brand.orange, size: 32),
+            const Icon(Icons.memory_rounded, color: Brand.main, size: 32),
             const SizedBox(width: 14),
             Expanded(
               child: Column(

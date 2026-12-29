@@ -64,7 +64,7 @@ class _ShopPageState extends State<ShopPage> {
                           label: Text(c.isEmpty ? 'All' : c),
                           selected: _cat == c,
                           showCheckmark: false,
-                          selectedColor: Brand.orangeDark,
+                          selectedColor: Brand.mainDark,
                           labelStyle: TextStyle(
                               fontSize: 15,
                               color: _cat == c ? Colors.white : Brand.ink),
@@ -130,7 +130,7 @@ class _ProductCard extends StatelessWidget {
                       child: Text(store.money(p.n('price')),
                           style: const TextStyle(
                               fontSize: 16,
-                              color: Brand.orangeDark,
+                              color: Brand.mainDark,
                               fontWeight: FontWeight.w700)),
                     ),
                     const SizedBox(height: 6),
@@ -220,7 +220,7 @@ class ProductScreen extends StatelessWidget {
               Text(store.money(p.n('price')),
                   style: const TextStyle(
                       fontSize: 22,
-                      color: Brand.orangeDark,
+                      color: Brand.mainDark,
                       fontWeight: FontWeight.w700)),
               const SizedBox(height: 14),
               Text(p.s('details'),

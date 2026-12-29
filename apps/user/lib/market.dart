@@ -16,7 +16,7 @@ class _MarketPageState extends State<MarketPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Buy & Sell'), actions: [
+        appBar: AppBar(title: const Text('Market'), actions: [
           TextButton(
             onPressed: () async {
               if (await requireUser(context) != null && context.mounted) {
@@ -24,7 +24,8 @@ class _MarketPageState extends State<MarketPage> {
               }
             },
             child:
-                const Text('My items', style: TextStyle(color: Colors.white)),
+                const Text('My items',
+                    style: TextStyle(fontSize: 15, color: Brand.mainDark)),
           ),
         ]),
         floatingActionButton: FloatingActionButton.extended(
@@ -99,7 +100,7 @@ class ListingTile extends StatelessWidget {
                       Text(store.money(item.n('price')),
                           style: const TextStyle(
                               fontSize: 17,
-                              color: Brand.orangeDark,
+                              color: Brand.mainDark,
                               fontWeight: FontWeight.w700)),
                       Text('${item.s('location')} · ${timeAgo(item.created)}',
                           maxLines: 1,
@@ -138,7 +139,7 @@ class ListingScreen extends StatelessWidget {
               Text(store.money(item.n('price')),
                   style: const TextStyle(
                       fontSize: 22,
-                      color: Brand.orangeDark,
+                      color: Brand.mainDark,
                       fontWeight: FontWeight.w700)),
               const SizedBox(height: 14),
               Text('${item.s('condition')} · ${item.s('location')}',
@@ -312,7 +313,7 @@ class _FieldState extends State<Field> {
             decoration: InputDecoration(
               prefixIcon: widget.icon == null
                   ? null
-                  : Icon(widget.icon, color: Brand.orange),
+                  : Icon(widget.icon, color: Brand.main),
               suffixIcon: !widget.hidden
                   ? null
                   : IconButton(

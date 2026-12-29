@@ -19,7 +19,7 @@ Map<String, Map<String, Map<String, dynamic>>> demoData() {
     Col.settings: {
       'app': {
         'announcement':
-            'Welcome to Repair Link!   •   Search any phone to see which parts fit   •   Missing something? Ask us and we will add it',
+            'Welcome! Search any phone to see which parts fit. Something missing? Ask us and we will add it.',
         'whatsapp': '',
         'currency': 'UGX',
         'paymentNote': 'Pay cash when you receive your order.',
@@ -31,14 +31,14 @@ Map<String, Map<String, Map<String, dynamic>>> demoData() {
       'b1': {
         'title': 'Which part fits?',
         'subtitle': 'Type a phone name and see every match',
-        'color': 'F53700',
+        'color': '1D2F45',
         'icon': 'screen',
         'active': true,
       },
       'b2': {
         'title': 'Need a tool?',
         'subtitle': 'Order in the shop, pay on delivery',
-        'color': '0B4FA8',
+        'color': 'E85D04',
         'icon': 'cart',
         'active': true,
       },
@@ -134,7 +134,7 @@ Map<String, Map<String, Map<String, dynamic>>> demoData() {
       },
     },
     Col.parts: ordered({
-      'display': {'name': 'Display / Folder / Combo', 'icon': 'screen'},
+      'display': {'name': 'Display / Combo', 'icon': 'screen'},
       'glass': {'name': 'Tempered Glass', 'icon': 'glass'},
       'touch': {'name': 'Touch / OCA Glass', 'icon': 'touch'},
       'dispconn': {'name': 'Display Connector', 'icon': 'connector'},

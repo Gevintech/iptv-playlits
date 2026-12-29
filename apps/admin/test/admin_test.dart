@@ -75,7 +75,7 @@ void main() {
 
   testWidgets('pasting a list saves every group', (t) async {
     await open(t);
-    await tap(t, find.text('Universal lists'));
+    await tap(t, find.text('Parts lists'));
     await tap(t, find.text('Paste list'));
     await tap(t, find.byType(RefPicker));
     await tap(t, find.text('Battery').last);

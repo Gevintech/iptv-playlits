@@ -2,11 +2,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:repair_core/repair_core.dart';
 
 import 'home.dart';
-import 'ics.dart';
 import 'market.dart';
 import 'others.dart';
 import 'shop.dart';
 import 'store.dart';
+import 'universal.dart';
 
 class Shell extends StatefulWidget {
   const Shell({super.key});
@@ -27,8 +27,8 @@ class _ShellState extends State<Shell> {
   @override
   Widget build(BuildContext context) {
     final pages = [
-      HomePage(onTab: _select),
-      const IcPage(),
+      const HomePage(),
+      const PartsPage(),
       const MarketPage(),
       const ShopPage(),
       const OthersPage(),
@@ -40,14 +40,13 @@ class _ShellState extends State<Shell> {
         if (!popped) _select(0);
       },
       child: Scaffold(
-        drawer: AppDrawer(onTab: _select),
         body: IndexedStack(index: _tab, children: [
           for (final (i, p) in pages.indexed)
             _opened.contains(i) ? p : const SizedBox.shrink(),
         ]),
         bottomNavigationBar: ListenableBuilder(
           listenable: store,
-          builder: (_, _) => NotchBar(
+          builder: (_, _) => BottomBar(
               index: _tab, onSelect: _select, shopBadge: store.cartCount),
         ),
       ),
@@ -55,9 +54,9 @@ class _ShellState extends State<Shell> {
   }
 }
 
-/// Orange bar with a bubble that slides to the open page.
-class NotchBar extends StatelessWidget {
-  const NotchBar(
+/// White bar. The open page has an orange tab around its icon and name.
+class BottomBar extends StatelessWidget {
+  const BottomBar(
       {super.key,
       required this.index,
       required this.onSelect,
@@ -67,112 +66,63 @@ class NotchBar extends StatelessWidget {
   final ValueChanged<int> onSelect;
 
   static const _items = [
-    (Icons.home_rounded, 'Home'),
-    (Icons.search_rounded, 'Find IC'),
-    (Icons.swap_vert_rounded, 'Buy & Sell'),
-    (Icons.shopping_cart_rounded, 'Shop'),
-    (Icons.grid_view_rounded, 'Others'),
+    (Icons.home_outlined, 'Home'),
+    (Icons.checklist_rounded, 'Parts'),
+    (Icons.storefront_outlined, 'Market'),
+    (Icons.shopping_bag_outlined, 'Shop'),
+    (Icons.menu_rounded, 'More'),
   ];
-  static const _bump = 24.0;
-  static const _height = 66.0;
 
   @override
-  Widget build(BuildContext context) {
-    final bottom = MediaQuery.paddingOf(context).bottom;
-    return TweenAnimationBuilder<double>(
-      tween: Tween(end: index.toDouble()),
-      duration: MediaQuery.disableAnimationsOf(context)
-          ? Duration.zero
-          : const Duration(milliseconds: 280),
-      curve: Curves.easeOutCubic,
-      builder: (context, at, _) => SizedBox(
-        height: _height + _bump + bottom,
-        child: LayoutBuilder(builder: (context, box) {
-          final w = box.maxWidth / _items.length;
-          return Stack(children: [
-            Positioned.fill(
-                child: CustomPaint(painter: _NotchPainter(at, w, _bump))),
-            Positioned(
-              left: w * at + w / 2 - 23,
-              top: 0,
-              child: Container(
-                width: 46,
-                height: 46,
-                decoration: const BoxDecoration(
-                    color: Brand.orange, shape: BoxShape.circle),
-              ),
+  Widget build(BuildContext context) => DecoratedBox(
+        decoration: const BoxDecoration(
+            color: Colors.white,
+            border: Border(top: BorderSide(color: Brand.line))),
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+            child: Row(children: [
+              for (final (i, item) in _items.indexed)
+                Expanded(child: _tab(context, i, item.$1, item.$2)),
+            ]),
+          ),
+        ),
+      );
+
+  Widget _tab(BuildContext context, int i, IconData icon, String name) {
+    final on = i == index;
+    final color = on ? Colors.white : Brand.grey;
+    return Semantics(
+      button: true,
+      selected: on,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: () => onSelect(i),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          margin: const EdgeInsets.symmetric(horizontal: 2),
+          padding: const EdgeInsets.symmetric(vertical: 7),
+          decoration: BoxDecoration(
+              color: on ? Brand.main : Colors.white,
+              borderRadius: BorderRadius.circular(14)),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Badge(
+              isLabelVisible: i == 3 && shopBadge > 0,
+              label: Text('$shopBadge'),
+              backgroundColor: Brand.navy,
+              child: Icon(icon, color: color, size: 25),
             ),
-            Positioned(
-              left: 0,
-              right: 0,
-              top: 0,
-              bottom: bottom,
-              child: Row(children: [
-                for (final (i, item) in _items.indexed)
-                  Expanded(
-                    child: Semantics(
-                      button: true,
-                      selected: i == index,
-                      child: InkResponse(
-                        onTap: () => onSelect(i),
-                        child: Column(children: [
-                          SizedBox(height: i == index ? 10 : _bump + 8),
-                          Badge(
-                            isLabelVisible: i == 3 && shopBadge > 0,
-                            label: Text('$shopBadge'),
-                            backgroundColor: Brand.ink,
-                            child: Icon(item.$1, color: Colors.white, size: 26),
-                          ),
-                          const Spacer(),
-                          Text(item.$2,
-                              maxLines: 1,
-                              textScaler: MediaQuery.textScalerOf(context)
-                                  .clamp(maxScaleFactor: 1.15),
-                              style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 12.5,
-                                  fontWeight: FontWeight.w600)),
-                          const SizedBox(height: 8),
-                        ]),
-                      ),
-                    ),
-                  ),
-              ]),
-            ),
-          ]);
-        }),
+            const SizedBox(height: 2),
+            Text(name,
+                maxLines: 1,
+                textScaler: MediaQuery.textScalerOf(context)
+                    .clamp(maxScaleFactor: 1.15),
+                style: TextStyle(
+                    color: color, fontSize: 13, fontWeight: FontWeight.w600)),
+          ]),
+        ),
       ),
     );
   }
-}
-
-class _NotchPainter extends CustomPainter {
-  _NotchPainter(this.at, this.w, this.top);
-  final double at;
-  final double w;
-  final double top;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final c = w * at + w / 2;
-    const r = 29.0; // half the width of the dip
-    const depth = 31.0;
-    final path = Path()
-      ..moveTo(0, top)
-      ..lineTo(c - r - 20, top)
-      ..cubicTo(c - r - 2, top, c - r, top + depth, c, top + depth)
-      ..cubicTo(c + r, top + depth, c + r + 2, top, c + r + 20, top)
-      ..lineTo(size.width, top)
-      ..lineTo(size.width, size.height)
-      ..lineTo(0, size.height)
-      ..close();
-    canvas
-      ..clipRect(Offset.zero & size)
-      ..drawRect(Offset.zero & size, Paint()..color = Colors.white)
-      ..drawPath(path, Paint()..color = Brand.orange);
-  }
-
-  @override
-  bool shouldRepaint(_NotchPainter old) =>
-      old.at != at || old.w != w || old.top != top;
 }

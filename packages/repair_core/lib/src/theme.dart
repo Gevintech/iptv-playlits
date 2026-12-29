@@ -2,22 +2,23 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 abstract final class Brand {
-  static const orange = Color(0xFFF53700);
-  static const orangeDark = Color(0xFFC92C00);
-  static const cyan = Color(0xFF14E0E6);
-  static const ink = Color(0xFF17181C);
-  static const grey = Color(0xFF63666E);
-  static const line = Color(0xFFE8E8EC);
-  static const paper = Color(0xFFF7F7F9);
-  static const tint = Color(0xFFFFEFEA);
+  /// Warm orange, with navy for the few things that must stand out.
+  static const main = Color(0xFFE85D04);
+  static const mainDark = Color(0xFFB04300);
+  static const navy = Color(0xFF1D2F45);
+  static const ink = Color(0xFF1A2230);
+  static const grey = Color(0xFF5F6673);
+  static const line = Color(0xFFE5E7EC);
+  static const paper = Color(0xFFF5F6F8);
+  static const tint = Color(0xFFFFF0E3);
   static const green = Color(0xFF12804A);
   static const whatsapp = Color(0xFF128C4B);
 }
 
 ThemeData repairLinkTheme() {
   final scheme = ColorScheme.fromSeed(
-    seedColor: Brand.orange,
-    primary: Brand.orange,
+    seedColor: Brand.main,
+    primary: Brand.main,
     onPrimary: Colors.white,
     surface: Colors.white,
     onSurface: Brand.ink,
@@ -35,16 +36,17 @@ ThemeData repairLinkTheme() {
     scaffoldBackgroundColor: Colors.white,
     fontFamily: 'packages/repair_core/Poppins',
     appBarTheme: const AppBarTheme(
-      backgroundColor: Brand.orange,
-      foregroundColor: Colors.white,
+      backgroundColor: Colors.white,
+      foregroundColor: Brand.ink,
+      centerTitle: false,
       elevation: 0,
       scrolledUnderElevation: 0,
-      systemOverlayStyle: SystemUiOverlayStyle.light,
+      systemOverlayStyle: SystemUiOverlayStyle.dark,
       titleTextStyle: TextStyle(
           fontFamily: 'packages/repair_core/Poppins',
-          fontSize: 19,
-          fontWeight: FontWeight.w600,
-          color: Colors.white),
+          fontSize: 21,
+          fontWeight: FontWeight.w700,
+          color: Brand.ink),
     ),
     filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
@@ -62,7 +64,7 @@ ThemeData repairLinkTheme() {
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
       border: border(Brand.line),
       enabledBorder: border(Brand.line),
-      focusedBorder: border(Brand.orange, 2),
+      focusedBorder: border(Brand.main, 2),
     ),
     dividerTheme: const DividerThemeData(color: Brand.line, space: 1),
     snackBarTheme:

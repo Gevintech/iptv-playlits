@@ -30,7 +30,7 @@ class _SectionScreenState extends State<SectionScreen> {
       appBar: AppBar(title: Text(s.title), actions: [
         if (s.col == Col.compat)
           TextButton.icon(
-            style: TextButton.styleFrom(foregroundColor: Colors.white),
+            style: TextButton.styleFrom(foregroundColor: Brand.mainDark),
             onPressed: () => go<void>(context, const ImportScreen()),
             icon: const Icon(Icons.content_paste_rounded),
             label: const Text('Paste list'),

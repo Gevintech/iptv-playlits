@@ -44,7 +44,7 @@ class Section {
 const _order = F('order', 'Position in the list (1 is first)', Kind.number);
 
 const sections = [
-  Section(Col.compat, 'Universal lists', 'group', Icons.checklist_rounded, [
+  Section(Col.compat, 'Parts lists', 'group', Icons.checklist_rounded, [
     F('partId', 'Part', Kind.ref, ref: Col.parts, need: true),
     F('phones', 'Phones that use the same part', Kind.lines,
         need: true, hint: 'One phone on each line'),
@@ -72,7 +72,7 @@ const sections = [
   ], subKeys: ['code', 'brandId']),
   Section(Col.brands, 'Brands', 'brand', Icons.sell_rounded, [
     F('name', 'Name', Kind.text, need: true),
-    F('color', 'Colour', Kind.color, start: 'F53700'),
+    F('color', 'Colour', Kind.color, start: 'E85D04'),
     F('logo', 'Logo (optional)', Kind.image),
     _order,
   ]),
@@ -99,7 +99,7 @@ const sections = [
     F('title', 'Title', Kind.text, need: true),
     F('subtitle', 'Small text', Kind.text),
     F('image', 'Picture (replaces the text)', Kind.image),
-    F('color', 'Colour', Kind.color, start: 'F53700'),
+    F('color', 'Colour', Kind.color, start: 'E85D04'),
     F('icon', 'Icon', Kind.icon, start: 'screen'),
     F('link', 'Open this link when tapped', Kind.text, hint: 'https://'),
     F('active', 'Show it in the app', Kind.yesNo, start: true),
@@ -132,7 +132,7 @@ const sections = [
 
 const settingsSection =
     Section(Col.settings, 'Settings', 'settings', Icons.settings_rounded, [
-  F('announcement', 'Moving message at the top', Kind.long),
+  F('announcement', 'Message on the Home page', Kind.long),
   F('whatsapp', 'WhatsApp number for help', Kind.text,
       hint: 'With country code, like 256700000000'),
   F('currency', 'Currency', Kind.text, need: true, start: 'UGX'),

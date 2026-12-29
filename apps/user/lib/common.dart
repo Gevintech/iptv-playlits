@@ -21,6 +21,22 @@ Future<AppUser?> requireUser(BuildContext context) async {
   return u;
 }
 
+/// Icon on a soft orange square.
+class IconBox extends StatelessWidget {
+  const IconBox(this.icon, {super.key, this.size = 48});
+  final IconData icon;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+            color: Brand.tint, borderRadius: BorderRadius.circular(12)),
+        child: Icon(icon, color: Brand.main, size: size * .56),
+      );
+}
+
 class SectionTitle extends StatelessWidget {
   const SectionTitle(this.text, {super.key, this.action, this.onAction});
   final String text;
@@ -42,7 +58,7 @@ class SectionTitle extends StatelessWidget {
               child: Text(action!,
                   style: const TextStyle(
                       fontSize: 15,
-                      color: Brand.orangeDark,
+                      color: Brand.mainDark,
                       fontWeight: FontWeight.w600)),
             ),
         ]),
@@ -88,7 +104,7 @@ class _SearchFieldState extends State<SearchField> {
           },
           decoration: InputDecoration(
             hintText: widget.hint,
-            prefixIcon: const Icon(Icons.search_rounded, color: Brand.orange),
+            prefixIcon: const Icon(Icons.search_rounded, color: Brand.main),
             suffixIcon: _c.text.isEmpty
                 ? null
                 : IconButton(
@@ -118,7 +134,7 @@ class SaveButton extends StatelessWidget {
           return IconButton(
             tooltip: on ? 'Remove from saved' : 'Save',
             icon: Icon(on ? Icons.favorite_rounded : Icons.favorite_border,
-                color: on ? Brand.orange : Brand.grey),
+                color: on ? Brand.main : Brand.grey),
             onPressed: () => store.toggleSaved(col, id),
           );
         },
@@ -140,7 +156,7 @@ class FileTile extends StatelessWidget {
             Ads.maybeFullScreen();
           },
           child: Row(children: [
-            Icon(fileIcon(file.s('kind')), color: Brand.orange, size: 28),
+            Icon(fileIcon(file.s('kind')), color: Brand.main, size: 28),
             const SizedBox(width: 14),
             Expanded(
                 child: Text(file.s('title'),

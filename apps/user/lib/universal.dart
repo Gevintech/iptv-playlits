@@ -6,54 +6,64 @@ import 'ads.dart';
 import 'common.dart';
 import 'others.dart';
 
+/// Part types as wide tiles, two in a row (one when the letters are large).
 class PartGrid extends StatelessWidget {
   const PartGrid(this.parts, {super.key});
   final List<Doc> parts;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
-        final cols = (box.maxWidth / 102).floor().clamp(2, 8);
+        final letters = MediaQuery.textScalerOf(context).scale(1);
+        final cols = (box.maxWidth / (150 * letters)).floor().clamp(1, 4);
         final w = (box.maxWidth - 10 * (cols - 1)) / cols;
         return Wrap(spacing: 10, runSpacing: 10, children: [
           for (final p in parts)
             SizedBox(
               width: w,
-              height: 78 + MediaQuery.textScalerOf(context).scale(40),
               child: TapCard(
-                padding: const EdgeInsets.all(8),
+                padding: const EdgeInsets.all(10),
                 onTap: () => go<void>(context, PartScreen(p)),
-                child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(iconOf(p.s('icon')), color: Brand.orange, size: 34),
-                      const SizedBox(height: 8),
-                      Text(p.s('name'),
-                          maxLines: 2,
-                          textAlign: TextAlign.center,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                              fontSize: 13.5,
-                              height: 1.25,
-                              fontWeight: FontWeight.w600)),
-                    ]),
+                child: Row(children: [
+                  IconBox(iconOf(p.s('icon')), size: 42),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: SizedBox(
+                      height: 44 * letters,
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: Text(p.s('name'),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                                fontSize: 14,
+                                height: 1.25,
+                                fontWeight: FontWeight.w600)),
+                      ),
+                    ),
+                  ),
+                ]),
               ),
             ),
         ]);
       });
 }
 
-class UniversalScreen extends StatelessWidget {
-  const UniversalScreen({super.key});
+/// The Parts tab.
+class PartsPage extends StatelessWidget {
+  const PartsPage({super.key});
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Universal List')),
-        body: ListView(padding: const EdgeInsets.all(16), children: [
-          const Text('Which part do you need?',
-              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
-          const SizedBox(height: 14),
-          Watch(Col.parts, builder: (_, docs) => PartGrid(docs..sort(byOrder))),
-        ]),
+        appBar: AppBar(title: const Text('Parts that fit')),
+        body: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+            children: [
+              const Text('Choose the part you need. Then type your phone.',
+                  style: TextStyle(fontSize: 16, color: Brand.grey)),
+              const SizedBox(height: 16),
+              Watch(Col.parts,
+                  builder: (_, docs) => PartGrid(docs..sort(byOrder))),
+            ]),
       );
 }
 
@@ -165,7 +175,7 @@ class _CompatCardState extends State<CompatCard> {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
                 decoration: BoxDecoration(
-                  color: hit(p) ? Brand.orangeDark : Brand.paper,
+                  color: hit(p) ? Brand.mainDark : Brand.paper,
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Text(p,
@@ -181,7 +191,7 @@ class _CompatCardState extends State<CompatCard> {
               child: Text(
                   _all ? 'Show less' : 'Show all ${phones.length} phones',
                   style: const TextStyle(
-                      fontSize: 15, color: Brand.orangeDark)),
+                      fontSize: 15, color: Brand.mainDark)),
             ),
           if (widget.group.s('note').isNotEmpty)
             Padding(

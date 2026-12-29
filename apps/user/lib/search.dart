@@ -77,7 +77,7 @@ class _SearchScreenState extends State<SearchScreen> {
             padding: const EdgeInsets.only(bottom: 6),
             child: Row(children: [
               Icon(iconOf(partById[g.s('partId')]!.s('icon')),
-                  size: 22, color: Brand.orange),
+                  size: 22, color: Brand.main),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(partById[g.s('partId')]!.s('name'),

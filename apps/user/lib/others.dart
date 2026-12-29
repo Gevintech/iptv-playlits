@@ -3,7 +3,6 @@ import 'package:repair_core/repair_core.dart';
 
 import 'account.dart';
 import 'common.dart';
-import 'home.dart';
 import 'ics.dart';
 import 'market.dart';
 import 'shop.dart';
@@ -13,6 +12,7 @@ import 'universal.dart';
 typedef _Link = (IconData, String, void Function(BuildContext));
 
 final List<_Link> _links = [
+  (Icons.memory_rounded, 'Find IC', (c) => go<void>(c, const IcPage())),
   (Icons.favorite_rounded, 'Saved', (c) => go<void>(c, const SavedScreen())),
   (
     Icons.receipt_long_rounded,
@@ -61,63 +61,28 @@ class OthersPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Others')),
-        body: GridView.builder(
-          padding: const EdgeInsets.all(16),
-          gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
-              maxCrossAxisExtent: 220,
-              mainAxisExtent:
-                  84 + MediaQuery.textScalerOf(context).scale(34),
-              crossAxisSpacing: 12,
-              mainAxisSpacing: 12),
-          itemCount: _links.length,
-          itemBuilder: (context, i) => TapCard(
-            onTap: () => _links[i].$3(context),
-            child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(_links[i].$1, size: 36, color: Brand.orange),
-                  const SizedBox(height: 10),
-                  Text(_links[i].$2,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                          fontSize: 16, fontWeight: FontWeight.w600)),
-                ]),
-          ),
-        ),
-      );
-}
-
-class AppDrawer extends StatelessWidget {
-  const AppDrawer({super.key, required this.onTab});
-  final ValueChanged<int> onTab;
-
-  @override
-  Widget build(BuildContext context) => Drawer(
-        backgroundColor: Colors.white,
-        child: ListView(padding: EdgeInsets.zero, children: [
-          Container(
-            color: Brand.orange,
-            padding: EdgeInsets.fromLTRB(
-                20, MediaQuery.paddingOf(context).top + 24, 20, 24),
-            child: const Logo(),
-          ),
+        appBar: AppBar(title: const Text('More')),
+        body: ListView(padding: const EdgeInsets.all(16), children: [
           for (final l in _links)
-            ListTile(
-              minTileHeight: 56,
-              leading: Icon(l.$1, color: Brand.orange),
-              title: Text(l.$2, style: const TextStyle(fontSize: 16.5)),
-              onTap: () {
-                // Close the drawer, then open the page from the shell below it.
-                final shell = Navigator.of(context).context;
-                Navigator.pop(context);
-                l.$3(shell);
-              },
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: TapCard(
+                onTap: () => l.$3(context),
+                child: Row(children: [
+                  IconBox(l.$1),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Text(l.$2,
+                        style: const TextStyle(
+                            fontSize: 17, fontWeight: FontWeight.w600)),
+                  ),
+                  const Icon(Icons.chevron_right_rounded, color: Brand.grey),
+                ]),
+              ),
             ),
           if (backend.isDemo)
             const Padding(
-              padding: EdgeInsets.all(20),
+              padding: EdgeInsets.all(12),
               child: Text(
                   'Demo mode: example content, saved on this phone only.',
                   style: TextStyle(fontSize: 14, color: Brand.grey)),
@@ -352,7 +317,7 @@ class ServicesScreen extends StatelessWidget {
                             '${store.money(d.n('price'))}   ·   ${d.s('time')}',
                             style: const TextStyle(
                                 fontSize: 16,
-                                color: Brand.orangeDark,
+                                color: Brand.mainDark,
                                 fontWeight: FontWeight.w600)),
                         const SizedBox(height: 12),
                         FilledButton(

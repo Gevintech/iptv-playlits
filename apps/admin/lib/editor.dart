@@ -4,7 +4,7 @@ import 'package:repair_core/repair_core.dart';
 import 'schema.dart';
 
 const _colors = [
-  'F53700', '17181C', '0B4FA8', '1428A0', '0072BC', '12804A', '00925B', //
+  'E85D04', '1D2F45', '17181C', '0B4FA8', '1428A0', '0072BC', '12804A', '00925B', //
   'FFDD00', 'FF6900', 'D81E2C', '7A2BBF', '4A4D55',
 ];
 
@@ -234,7 +234,7 @@ class _EditorScreenState extends State<EditorScreen> {
               style: IconButton.styleFrom(
                   minimumSize: const Size(48, 48),
                   backgroundColor: _value[f.key] == e.key
-                      ? Brand.orange
+                      ? Brand.main
                       : Brand.paper,
                   foregroundColor:
                       _value[f.key] == e.key ? Colors.white : Brand.ink),
@@ -249,7 +249,7 @@ class _EditorScreenState extends State<EditorScreen> {
               label: Text(e.value),
               selected: _value[f.key] == e.key,
               showCheckmark: false,
-              selectedColor: Brand.orangeDark,
+              selectedColor: Brand.mainDark,
               labelStyle: TextStyle(
                   fontSize: 15,
                   color:

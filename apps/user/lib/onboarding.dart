@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:repair_core/repair_core.dart';
 
 import 'store.dart';
+import 'traces.dart';
 
 /// Three welcome pages, shown once. The pictures are small versions of the
 /// real pages, so people already know what to look for.
@@ -84,7 +85,7 @@ class _OnboardingState extends State<Onboarding> {
                           height: 9,
                           decoration: BoxDecoration(
                               color: i == _at
-                                  ? Brand.orange
+                                  ? Brand.main
                                   : const Color(0xFFD5D6DC),
                               borderRadius: BorderRadius.circular(5)),
                         ),
@@ -122,20 +123,29 @@ class _Step extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Column(children: [
         Expanded(
-          child: Container(
-            width: double.infinity,
-            decoration: const BoxDecoration(
-              color: Brand.orange,
-              borderRadius: BorderRadius.vertical(bottom: Radius.circular(36)),
-            ),
+          child: Padding(
             padding: EdgeInsets.fromLTRB(
-                24, MediaQuery.paddingOf(context).top + 24, 24, 28),
-            child: ExcludeSemantics(
-              child: FittedBox(
-                child: SizedBox(
-                  width: 300,
-                  // A picture, so it does not grow with the text size.
-                  child: MediaQuery.withNoTextScaling(child: picture),
+                20, MediaQuery.paddingOf(context).top + 20, 20, 0),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(28),
+              child: ColoredBox(
+                color: Brand.main,
+                child: CustomPaint(
+                  painter: const TracePainter(Color(0x40FFFFFF)),
+                  child: Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(22),
+                    child: ExcludeSemantics(
+                      child: FittedBox(
+                        child: SizedBox(
+                          width: 300,
+                          // A picture, so it ignores the text size setting.
+                          child:
+                              MediaQuery.withNoTextScaling(child: picture),
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -187,7 +197,7 @@ class _PartsPicture extends StatelessWidget {
   Widget build(BuildContext context) => Column(children: [
         const _Card(
           child: Row(children: [
-            Icon(Icons.search_rounded, color: Brand.orange),
+            Icon(Icons.search_rounded, color: Brand.main),
             SizedBox(width: 10),
             Text('Spark 7', style: TextStyle(fontSize: 17)),
           ]),
@@ -196,7 +206,7 @@ class _PartsPicture extends StatelessWidget {
         _Card(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             const Row(children: [
-              Icon(Icons.smartphone_rounded, color: Brand.orange, size: 22),
+              Icon(Icons.smartphone_rounded, color: Brand.main, size: 22),
               SizedBox(width: 8),
               Expanded(child: Text('Display', style: _bold)),
               Icon(Icons.check_circle_rounded, color: Brand.green, size: 22),
@@ -209,7 +219,7 @@ class _PartsPicture extends StatelessWidget {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
                   decoration: BoxDecoration(
-                      color: i == 0 ? Brand.orangeDark : Brand.paper,
+                      color: i == 0 ? Brand.mainDark : Brand.paper,
                       borderRadius: BorderRadius.circular(10)),
                   child: Text(p,
                       style: TextStyle(
@@ -231,7 +241,7 @@ class _PartsPicture extends StatelessWidget {
               child: _Card(
                 padding: const EdgeInsets.symmetric(vertical: 14),
                 child: Column(children: [
-                  Icon(e.$1, color: Brand.orange, size: 30),
+                  Icon(e.$1, color: Brand.main, size: 30),
                   const SizedBox(height: 6),
                   Text(e.$2,
                       style: const TextStyle(
@@ -258,8 +268,8 @@ class _DiagramPicture extends StatelessWidget {
         ),
         const SizedBox(height: 14),
         for (final (icon, color, t) in const [
-          (Icons.folder_rounded, Color(0xFFFFC21A), 'Common Faults'),
-          (Icons.picture_as_pdf_outlined, Brand.orange, 'Spark 7 schematic'),
+          (Icons.menu_book_rounded, Brand.main, 'Common Faults'),
+          (Icons.picture_as_pdf_outlined, Brand.main, 'Spark 7 schematic'),
         ])
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
@@ -286,7 +296,7 @@ class _CircuitPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeJoin = StrokeJoin.round;
     final hot = Paint()
-      ..color = Brand.orange
+      ..color = Brand.navy
       ..strokeWidth = 3
       ..style = PaintingStyle.stroke
       ..strokeJoin = StrokeJoin.round;
@@ -305,7 +315,7 @@ class _CircuitPainter extends CustomPainter {
       ], p);
       wire([Offset(chip.right, y), Offset(size.width - 34, y)], line);
       canvas.drawCircle(Offset(5, y + (i - 1.5) * 8), 5,
-          Paint()..color = i == 1 ? Brand.orange : Brand.ink);
+          Paint()..color = i == 1 ? Brand.navy : Brand.ink);
       canvas.drawRect(
           Rect.fromCenter(
               center: Offset(size.width - 22, y), width: 24, height: 11),
@@ -354,7 +364,7 @@ class _TradePicture extends StatelessWidget {
                   decoration: BoxDecoration(
                       color: Brand.tint,
                       borderRadius: BorderRadius.circular(12)),
-                  child: Icon(icon, color: Brand.orange, size: 30),
+                  child: Icon(icon, color: Brand.main, size: 30),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -371,7 +381,7 @@ class _TradePicture extends StatelessWidget {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
                   decoration: BoxDecoration(
-                      color: tag == 'Sell' ? Brand.ink : Brand.orangeDark,
+                      color: tag == 'Sell' ? Brand.navy : Brand.mainDark,
                       borderRadius: BorderRadius.circular(10)),
                   child: Text(tag,
                       style: const TextStyle(
