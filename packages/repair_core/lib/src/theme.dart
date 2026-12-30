@@ -2,16 +2,19 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 abstract final class Brand {
-  /// Warm orange, with navy for the few things that must stand out.
-  static const main = Color(0xFFE85D04);
-  static const mainDark = Color(0xFFB04300);
-  static const navy = Color(0xFF1D2F45);
+  /// Blue for actions, red to catch the eye, green for "good".
+  static const main = Color(0xFF1565D8);
+  static const mainDark = Color(0xFF0D47A1);
+  static const red = Color(0xFFD32F2F);
   static const ink = Color(0xFF1A2230);
   static const grey = Color(0xFF5F6673);
   static const line = Color(0xFFE5E7EC);
   static const paper = Color(0xFFF5F6F8);
-  static const tint = Color(0xFFFFF0E3);
+  static const tint = Color(0xFFE9F2FE);
   static const green = Color(0xFF12804A);
+
+  /// Takes turns on rows of cards.
+  static const three = [main, red, green];
   static const whatsapp = Color(0xFF128C4B);
 }
 

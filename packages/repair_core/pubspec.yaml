@@ -36,6 +36,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/
+    - assets/brands/
   fonts:
     - family: Poppins
       fonts:

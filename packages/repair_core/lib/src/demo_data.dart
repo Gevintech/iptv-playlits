@@ -6,7 +6,6 @@ const _sampleNote = 'Sample entry. Check the part before you buy.';
 /// Returns collection -> id -> record. The admin replaces all of it.
 Map<String, Map<String, Map<String, dynamic>>> demoData() {
   final now = nowMs();
-  const hour = 3600 * 1000;
 
   Map<String, Map<String, dynamic>> ordered(
           Map<String, Map<String, dynamic>> m) =>
@@ -31,22 +30,22 @@ Map<String, Map<String, Map<String, dynamic>>> demoData() {
       'b1': {
         'title': 'Which part fits?',
         'subtitle': 'Type a phone name and see every match',
-        'color': '1D2F45',
+        'color': '1565D8',
         'icon': 'screen',
         'active': true,
       },
       'b2': {
         'title': 'Need a tool?',
         'subtitle': 'Order in the shop, pay on delivery',
-        'color': 'E85D04',
+        'color': '12804A',
         'icon': 'cart',
         'active': true,
       },
       'b3': {
-        'title': 'Sell your spare parts',
-        'subtitle': 'Post a photo and a price in one minute',
-        'color': '12804A',
-        'icon': 'sell',
+        'title': 'Secret codes',
+        'subtitle': 'Test any phone from the dial pad',
+        'color': 'D32F2F',
+        'icon': 'dial',
         'active': true,
       },
     }),
@@ -61,6 +60,16 @@ Map<String, Map<String, Map<String, dynamic>>> demoData() {
       'oppo': {'name': 'OPPO', 'color': '00925B'},
       'apple': {'name': 'Apple', 'color': '4A4D55'},
       'nokia': {'name': 'Nokia', 'color': '124191'},
+      'huawei': {'name': 'Huawei', 'color': 'CF0A2C'},
+      'motorola': {'name': 'Motorola', 'color': '0B4FA8'},
+      'oneplus': {'name': 'OnePlus', 'color': 'D50A0A'},
+      'google': {'name': 'Google', 'color': '1A73E8'},
+      'sony': {'name': 'Sony', 'color': '17181C'},
+      'lg': {'name': 'LG', 'color': 'A50034'},
+      'lenovo': {'name': 'Lenovo', 'color': 'E2231A'},
+      'asus': {'name': 'Asus', 'color': '17181C'},
+      'honor': {'name': 'Honor', 'color': '17181C'},
+      'tcl': {'name': 'TCL', 'color': 'D7001D'},
     }),
     Col.models: {
       'm1': {'brandId': 'tecno', 'name': 'Tecno Spark 7', 'code': 'KF6'},
@@ -275,32 +284,6 @@ Map<String, Map<String, Map<String, dynamic>>> demoData() {
         'details': 'We connect to your computer and help you flash a phone.',
       },
     }),
-    Col.listings: {
-      'l1': {
-        'title': 'Tecno Spark 7 board (sample)',
-        'price': 90000,
-        'condition': 'Used',
-        'location': 'Kampala',
-        'phone': '',
-        'details': 'Good working board, removed from a phone with broken screen.',
-        'ownerId': 'demo_seller',
-        'ownerName': 'Demo Seller',
-        'status': 'approved',
-        'createdAt': now - 2 * hour,
-      },
-      'l2': {
-        'title': 'Used microscope (sample)',
-        'price': 450000,
-        'condition': 'Used',
-        'location': 'Jinja',
-        'phone': '',
-        'details': 'Clear lens, with light and stand.',
-        'ownerId': 'demo_seller',
-        'ownerName': 'Demo Seller',
-        'status': 'pending',
-        'createdAt': now - hour,
-      },
-    },
     Col.technicians: {
       't1': {
         'name': 'Demo Technician',
@@ -325,8 +308,8 @@ Map<String, Map<String, Map<String, dynamic>>> demoData() {
 }
 
 /// The part of [demoData] that is useful in a real, empty project: brands,
-/// part types, folders, guides and settings. No sample prices, parts lists,
-/// sellers or people.
+/// part types, folders, guides and settings. No sample prices, parts lists
+/// or people.
 Map<String, Map<String, Map<String, dynamic>>> starterData() {
   final all = demoData();
   all[Col.files]!.removeWhere((_, f) => f['kind'] != 'text');

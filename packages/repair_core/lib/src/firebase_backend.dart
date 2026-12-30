@@ -175,13 +175,6 @@ class FirebaseBackend implements Backend {
         // Firebase only deletes accounts that proved their password recently.
         await u.reauthenticateWithCredential(EmailAuthProvider.credential(
             email: u.email ?? '', password: password));
-        final mine = await _db
-            .collection(Col.listings)
-            .where('ownerId', isEqualTo: u.uid)
-            .get();
-        for (final d in mine.docs) {
-          await delete(Col.listings, d.id);
-        }
         await delete(Col.technicians, u.uid);
         await delete(Col.users, u.uid);
         await u.delete();

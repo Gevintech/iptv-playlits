@@ -29,13 +29,13 @@ and basic guides. Then add your own lists: **Parts lists → Paste list**.
 Lists sort themselves by brand from the phone names.
 
 For diagrams: add the phone in **Phones**, then **Files & guides → Add many**.
-Choose the phone, the section and all its PDFs at once (needs Storage, step 5).
+Choose the phone, the section and all its PDFs at once (needs Storage, step 4).
 
-## Approving items for sale
+## Secret codes
 
-Items people post wait in the admin app under **Items to approve**. To let them
-go live at once, turn on **Settings & ads → Items for sale go live without my
-approval**.
+The S-Codes page already has codes for the well-known brands. To add your own,
+open **Brands**, choose the brand, and write one code on each line under
+**Secret codes**: `*#06# = Shows the IMEI number`.
 
 ## 4. Uploading photos and PDFs (optional)
 
@@ -44,7 +44,7 @@ Firebase asks for a bank card (the Blaze plan) before it stores files.
 - **With it:** turn on **Storage**, then paste `firebase/storage.rules` into
   **Storage → Rules** and publish.
 - **Without it:** upload files to Google Drive, share them with "Anyone with
-  the link", and paste the link in the admin app. Sellers cannot add photos.
+  the link", and paste the link in the admin app.
 
 ## 5. Fix the package name (before the Play Store)
 

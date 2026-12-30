@@ -82,11 +82,14 @@ const sections = [
   ], subKeys: ['code', 'brandId']),
   Section(Col.brands, 'Brands', 'brand', Icons.sell_rounded, [
     F('name', 'Name', Kind.text, need: true),
-    F('color', 'Colour', Kind.color, start: 'E85D04'),
+    F('color', 'Colour', Kind.color, start: '1565D8'),
     F('logo', 'Logo (optional)', Kind.image),
     F('aliases', 'Other names (optional)', Kind.lines,
         hint: 'One on each line, like Redmi and Poco.\n'
             'Lists with these names show under this brand.'),
+    F('codes', 'Secret codes (optional)', Kind.lines,
+        hint: 'One on each line: code = what it does\n'
+            '*#06# = Shows the IMEI number'),
     _order,
   ]),
   Section(Col.parts, 'Part types', 'part', Icons.category_rounded, [
@@ -112,7 +115,7 @@ const sections = [
     F('title', 'Title', Kind.text, need: true),
     F('subtitle', 'Small text', Kind.text),
     F('image', 'Picture (replaces the text)', Kind.image),
-    F('color', 'Colour', Kind.color, start: 'E85D04'),
+    F('color', 'Colour', Kind.color, start: '1565D8'),
     F('icon', 'Icon', Kind.icon, start: 'screen'),
     F('link', 'Open this link when tapped', Kind.text, hint: 'https://'),
     F('active', 'Show it in the app', Kind.yesNo, start: true),
@@ -150,8 +153,6 @@ const settingsSection =
       hint: 'With country code, like 256700000000'),
   F('currency', 'Currency', Kind.text, need: true, start: 'UGX'),
   F('paymentNote', 'How customers pay', Kind.long),
-  F('autoApprove', 'Items for sale go live without my approval', Kind.yesNo,
-      start: false),
   F('adsOn', 'Show ads', Kind.yesNo, start: true),
   F('adMinutes', 'Minutes between full-screen ads', Kind.number, start: 3),
 ]);

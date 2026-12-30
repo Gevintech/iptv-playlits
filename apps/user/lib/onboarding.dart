@@ -31,9 +31,9 @@ class _OnboardingState extends State<Onboarding> {
       'Schematics, IC details and simple steps to help you fix the phone.',
     ),
     (
-      _TradePicture(),
-      'Buy and sell easily',
-      'Order tools, sell your spare parts, and ask us when something is missing.',
+      _CodesPicture(),
+      'Secret codes and tools',
+      'See the test codes of every phone brand, and order tools from the shop.',
     ),
   ];
 
@@ -296,7 +296,7 @@ class _CircuitPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeJoin = StrokeJoin.round;
     final hot = Paint()
-      ..color = Brand.navy
+      ..color = Brand.red
       ..strokeWidth = 3
       ..style = PaintingStyle.stroke
       ..strokeJoin = StrokeJoin.round;
@@ -315,7 +315,7 @@ class _CircuitPainter extends CustomPainter {
       ], p);
       wire([Offset(chip.right, y), Offset(size.width - 34, y)], line);
       canvas.drawCircle(Offset(5, y + (i - 1.5) * 8), 5,
-          Paint()..color = i == 1 ? Brand.navy : Brand.ink);
+          Paint()..color = i == 1 ? Brand.red : Brand.ink);
       canvas.drawRect(
           Rect.fromCenter(
               center: Offset(size.width - 22, y), width: 24, height: 11),
@@ -344,15 +344,16 @@ class _CircuitPainter extends CustomPainter {
   bool shouldRepaint(_CircuitPainter old) => false;
 }
 
-class _TradePicture extends StatelessWidget {
-  const _TradePicture();
+class _CodesPicture extends StatelessWidget {
+  const _CodesPicture();
 
   @override
   Widget build(BuildContext context) => Column(children: [
-        for (final (icon, title, sub, tag) in const [
-          (Icons.handyman_outlined, 'Screwdriver set', 'From the shop', 'Buy'),
-          (Icons.memory_rounded, 'Phone board', 'From a seller', 'Buy'),
-          (Icons.add_a_photo_outlined, 'Your spare part', 'Post a photo', 'Sell'),
+        for (final (icon, title, sub, color) in const [
+          (Icons.dialpad_rounded, '*#06#', 'Shows the IMEI number', Brand.main),
+          (Icons.dialpad_rounded, '*#0*#', 'Tests a Samsung', Brand.red),
+          (Icons.handyman_outlined, 'Screwdriver set', 'From the shop',
+              Brand.green),
         ])
           Padding(
             padding: const EdgeInsets.only(bottom: 14),
@@ -362,32 +363,20 @@ class _TradePicture extends StatelessWidget {
                   width: 58,
                   height: 58,
                   decoration: BoxDecoration(
-                      color: Brand.tint,
+                      color: color.withValues(alpha: .1),
                       borderRadius: BorderRadius.circular(12)),
-                  child: Icon(icon, color: Brand.main, size: 30),
+                  child: Icon(icon, color: color, size: 30),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: 14),
                 Expanded(
                   child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(title, style: _bold),
+                        Text(title, style: _bold.copyWith(fontSize: 18)),
                         Text(sub,
                             style: const TextStyle(
                                 fontSize: 13, color: Brand.grey)),
                       ]),
-                ),
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-                  decoration: BoxDecoration(
-                      color: tag == 'Sell' ? Brand.navy : Brand.mainDark,
-                      borderRadius: BorderRadius.circular(10)),
-                  child: Text(tag,
-                      style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600)),
                 ),
               ]),
             ),

@@ -4,8 +4,8 @@ import 'package:repair_core/repair_core.dart';
 import 'schema.dart';
 
 const _colors = [
-  'E85D04',
-  '1D2F45',
+  '1565D8',
+  'D32F2F',
   '17181C',
   '0B4FA8',
   '1428A0',

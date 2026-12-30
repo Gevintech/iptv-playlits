@@ -24,21 +24,27 @@ Future<AppUser?> requireUser(BuildContext context) async {
 /// Room for the floating menu at the end of a page (0 on other pages).
 double menuRoom(BuildContext context) => MediaQuery.paddingOf(context).bottom;
 
-/// Icon on a soft orange square.
+/// Icon on a soft coloured square.
 class IconBox extends StatelessWidget {
-  const IconBox(this.icon, {super.key, this.size = 48});
+  const IconBox(
+    this.icon, {
+    super.key,
+    this.size = 48,
+    this.color = Brand.main,
+  });
   final IconData icon;
   final double size;
+  final Color color;
 
   @override
   Widget build(BuildContext context) => Container(
     width: size,
     height: size,
     decoration: BoxDecoration(
-      color: Brand.tint,
+      color: color.withValues(alpha: .1),
       borderRadius: BorderRadius.circular(12),
     ),
-    child: Icon(icon, color: Brand.main, size: size * .56),
+    child: Icon(icon, color: color, size: size * .56),
   );
 }
 
@@ -147,7 +153,7 @@ class SaveButton extends StatelessWidget {
         tooltip: on ? 'Remove from saved' : 'Save',
         icon: Icon(
           on ? Icons.favorite_rounded : Icons.favorite_border,
-          color: on ? Brand.main : Brand.grey,
+          color: on ? Brand.red : Brand.grey,
         ),
         onPressed: () => store.toggleSaved(col, id),
       );
@@ -240,11 +246,37 @@ class CardGrid extends StatelessWidget {
         return Column(children: [for (var r = 0; r < rows; r++) row(r)]);
       }
       return ListView.builder(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+        padding: EdgeInsets.fromLTRB(16, 8, 16, 24 + menuRoom(context)),
         itemCount: top.length + rows,
         itemBuilder: (_, i) => i < top.length ? top[i] : row(i - top.length),
       );
     },
+  );
+}
+
+/// A brand to choose: its logo tile with a count below.
+class LogoCard extends StatelessWidget {
+  const LogoCard({
+    super.key,
+    required this.logo,
+    required this.sub,
+    required this.onTap,
+  });
+  final BrandLogo logo;
+  final String sub;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => TapCard(
+    padding: const EdgeInsets.all(10),
+    onTap: onTap,
+    child: Column(
+      children: [
+        logo,
+        const SizedBox(height: 8),
+        Text(sub, style: const TextStyle(fontSize: 14, color: Brand.grey)),
+      ],
+    ),
   );
 }
 

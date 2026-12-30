@@ -208,40 +208,6 @@ class _Approve extends StatelessWidget {
   }
 }
 
-class ListingsAdmin extends StatelessWidget {
-  const ListingsAdmin({super.key});
-
-  @override
-  Widget build(BuildContext context) => StatusTabs(
-        title: 'Items for sale',
-        col: Col.listings,
-        tabs: const {
-          'Waiting': {'pending'},
-          'Live': {'approved'},
-          'Closed': {'rejected', 'sold'},
-        },
-        card: (context, d) => Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (d.s('image').isNotEmpty) ...[
-                ClipRRect(
-                    borderRadius: BorderRadius.circular(12),
-                    child:
-                        SizedBox(height: 180, child: AppImage(d.s('image')))),
-                const SizedBox(height: 10),
-              ],
-              Text(d.s('title'), style: _title),
-              Text('${thousands(d.n('price'))} · ${d.s('condition')}',
-                  style: _title),
-              Text('${d.s('details')}\n${d.s('ownerName')}, ${d.s('location')}',
-                  style: _body),
-              _contact(context, d),
-              const SizedBox(height: 8),
-              if (d.s('status') != 'sold') _Approve(Col.listings, d),
-            ]),
-      );
-}
-
 class TechniciansAdmin extends StatelessWidget {
   const TechniciansAdmin({super.key});
 
@@ -376,7 +342,7 @@ class _UsersAdminState extends State<UsersAdmin> {
                                       !await confirm(
                                           context, 'Block ${d.s('name')}?',
                                           text:
-                                              'They will not be able to order, sell or ask questions.',
+                                              'They will not be able to order or ask questions.',
                                           yes: 'Block')) {
                                     return;
                                   }

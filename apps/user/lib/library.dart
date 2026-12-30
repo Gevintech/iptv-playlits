@@ -2,65 +2,32 @@ import 'package:material_ui/material_ui.dart';
 import 'package:repair_core/repair_core.dart';
 
 import 'ads.dart';
+import 'codes.dart';
 import 'common.dart';
 import 'others.dart';
 import 'search.dart';
 
-/// The logo of a brand, or a phone in its colour.
-class BrandBadge extends StatelessWidget {
-  const BrandBadge(this.brand, {super.key, this.size = 58});
-  final Doc brand;
-  final double size;
+/// Every brand, standing still.
+class BrandsScreen extends StatelessWidget {
+  const BrandsScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final color = colorOf(brand.s('color'));
-    return Container(
-      width: size,
-      height: size,
-      clipBehavior: Clip.antiAlias,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: color.withValues(alpha: .12),
-      ),
-      child: brand.s('logo').isNotEmpty
-          ? SizedBox.expand(child: AppImage(brand.s('logo')))
-          : Icon(
-              Icons.smartphone_rounded,
-              size: size * .52,
-              color: color.computeLuminance() > .5 ? Brand.ink : color,
-            ),
-    );
-  }
-}
-
-/// Brand badge with its name below, for the Home page.
-class BrandTile extends StatelessWidget {
-  const BrandTile(this.brand, {super.key});
-  final Doc brand;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    button: true,
-    label: brand.s('name'),
-    excludeSemantics: true,
-    child: InkWell(
-      borderRadius: BorderRadius.circular(14),
-      onTap: () => go<void>(context, BrandScreen(brand)),
-      child: Column(
-        children: [
-          const SizedBox(height: 6),
-          BrandBadge(brand),
-          const SizedBox(height: 6),
-          Text(
-            brand.s('name'),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Phone brands')),
+    bottomNavigationBar: const AdBanner(),
+    body: Watch(
+      Col.brands,
+      builder: (context, docs) {
+        docs.sort(byOrder);
+        return CardGrid(
+          count: docs.length,
+          card: (i) => TapCard(
+            padding: const EdgeInsets.all(10),
+            onTap: () => go<void>(context, BrandScreen(docs[i])),
+            child: BrandLogo.of(docs[i], width: double.infinity, height: 60),
           ),
-        ],
-      ),
+        );
+      },
     ),
   );
 }
@@ -118,7 +85,10 @@ class _BrandScreenState extends State<BrandScreen> {
               return CardGrid(
                 count: found.length,
                 card: (i) => StepCard(
-                  picture: const IconBox(Icons.smartphone_rounded),
+                  picture: IconBox(
+                    Icons.smartphone_rounded,
+                    color: Brand.three[i % 3],
+                  ),
                   title: found[i].s('name'),
                   sub: found[i].s('code'),
                   onTap: () => go<void>(context, ModelScreen(found[i])),
@@ -183,33 +153,38 @@ class ModelScreen extends StatelessWidget {
     body: ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
       children: [
-        Material(
+        _BigLink(
           color: Brand.main,
-          borderRadius: BorderRadius.circular(18),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: () =>
-                go<void>(context, SearchScreen(initial: model.s('name'))),
-            child: const Padding(
-              padding: EdgeInsets.all(18),
-              child: Row(
-                children: [
-                  Icon(Icons.checklist_rounded, color: Colors.white, size: 34),
-                  SizedBox(width: 14),
-                  Expanded(
-                    child: Text(
-                      'Parts that fit this phone',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700,
-                      ),
+          icon: Icons.checklist_rounded,
+          text: 'Parts that fit this phone',
+          onTap: () =>
+              go<void>(context, SearchScreen(initial: model.s('name'))),
+        ),
+        const SizedBox(height: 10),
+        Watch(
+          Col.brands,
+          builder: (context, brands) => WithCodes(
+            builder: (context, all) {
+              final name = brands
+                  .where((b) => b.id == model.s('brandId'))
+                  .map((b) => compact(b.s('name')))
+                  .firstOrNull;
+              return _BigLink(
+                color: Brand.red,
+                icon: Icons.dialpad_rounded,
+                text: 'Secret codes',
+                onTap: () => go<void>(
+                  context,
+                  CodesScreen(
+                    all.firstWhere(
+                      (b) => compact(b.name) == name,
+                      orElse: () => all.first,
                     ),
+                    phone: model.s('name'),
                   ),
-                  Icon(Icons.arrow_forward_rounded, color: Colors.white),
-                ],
-              ),
-            ),
+                ),
+              );
+            },
           ),
         ),
         const SizedBox(height: 24),
@@ -250,7 +225,10 @@ class ModelScreen extends StatelessWidget {
               whole: false,
               count: names.length,
               card: (i) => StepCard(
-                picture: IconBox(iconOf(fileSections[names[i]] ?? 'box')),
+                picture: IconBox(
+                  iconOf(fileSections[names[i]] ?? 'box'),
+                  color: Brand.three[i % 3],
+                ),
                 title: names[i],
                 sub: countOf(counts[names[i]]!, 'file'),
                 onTap: () =>
@@ -260,6 +238,49 @@ class ModelScreen extends StatelessWidget {
           },
         ),
       ],
+    ),
+  );
+}
+
+class _BigLink extends StatelessWidget {
+  const _BigLink({
+    required this.color,
+    required this.icon,
+    required this.text,
+    required this.onTap,
+  });
+  final Color color;
+  final IconData icon;
+  final String text;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: color,
+    borderRadius: BorderRadius.circular(18),
+    clipBehavior: Clip.antiAlias,
+    child: InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Row(
+          children: [
+            Icon(icon, color: Colors.white, size: 32),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Text(
+                text,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 17,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            const Icon(Icons.arrow_forward_rounded, color: Colors.white),
+          ],
+        ),
+      ),
     ),
   );
 }
@@ -317,7 +338,10 @@ class _PhoneFilesScreenState extends State<PhoneFilesScreen> {
                 return CardGrid(
                   count: found.length,
                   card: (i) => StepCard(
-                    picture: IconBox(topicIcon(found[i])),
+                    picture: IconBox(
+                      topicIcon(found[i]),
+                      color: Brand.three[i % 3],
+                    ),
                     title: found[i].s('title'),
                     sub: kindName(found[i].s('kind')),
                     corner: SaveButton(Col.files, found[i].id),
@@ -359,7 +383,7 @@ class _TopicTile extends StatelessWidget {
       onTap: () => go<void>(context, TopicScreen(folder)),
       child: Row(
         children: [
-          const IconBox(Icons.menu_book_rounded),
+          const IconBox(Icons.menu_book_rounded, color: Brand.green),
           const SizedBox(width: 14),
           Expanded(
             child: Text(

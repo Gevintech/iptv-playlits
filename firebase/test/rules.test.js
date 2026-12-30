@@ -5,7 +5,6 @@ import { collection, deleteDoc, doc, getDoc, getDocs, query, setDoc, updateDoc, 
 
 let env;
 const as = (uid) => (uid ? env.authenticatedContext(uid) : env.unauthenticatedContext()).firestore();
-const listing = { title: 'Board', price: 10, location: 'K', details: '', phone: '0700000000', condition: 'Used', image: '', ownerId: 'ann', ownerName: 'Ann', status: 'pending', createdAt: 1 };
 const order = { type: 'product', items: [{ id: 'p1', name: 'X', price: 5, qty: 1 }], total: 5, name: 'Ann', phone: '0700000000', address: 'K', note: '', userId: 'ann', status: 'new', createdAt: 1 };
 const ask = { text: 'Spark 7', userId: 'ann', name: 'Ann', phone: '', status: 'new', reply: '', createdAt: 1 };
 const tech = { name: 'Ann', phone: '0700000000', location: 'K', skill: 'x', status: 'pending', createdAt: 1 };
@@ -22,8 +21,6 @@ beforeEach(async () => {
     await setDoc(doc(d, 'users/ann'), { name: 'Ann', phone: '', email: 'a@x.y', createdAt: 1 });
     await setDoc(doc(d, 'users/bad'), { name: 'Bad', phone: '', email: 'b@x.y', createdAt: 1, blocked: true });
     await setDoc(doc(d, 'parts/p'), { name: 'Display' });
-    await setDoc(doc(d, 'listings/live'), { ...listing, status: 'approved' });
-    await setDoc(doc(d, 'listings/wait'), listing);
     await setDoc(doc(d, 'orders/o'), order);
   });
 });
@@ -52,32 +49,9 @@ test('profiles are private and cannot be unblocked by their owner', async () => 
   await assertSucceeds(updateDoc(doc(as('boss'), 'users/ann'), { blocked: false }));
   await assertSucceeds(deleteDoc(doc(as('ann'), 'users/ann')));
 });
-test('listings need approval', async () => {
-  const live = query(collection(as(null), 'listings'), where('status', '==', 'approved'));
-  await assertSucceeds(getDocs(live));
+test('nothing can be put up for sale any more', async () => {
+  await assertFails(setDoc(doc(as('ann'), 'listings/n'), { title: 'Board', ownerId: 'ann', status: 'pending' }));
   await assertFails(getDocs(collection(as('ann'), 'listings')));
-  await assertSucceeds(getDocs(query(collection(as('ann'), 'listings'), where('ownerId', '==', 'ann'))));
-  await assertFails(getDoc(doc(as('zed'), 'listings/wait')));
-  await assertSucceeds(setDoc(doc(as('ann'), 'listings/n'), listing));
-  await assertFails(setDoc(doc(as('ann'), 'listings/m'), { ...listing, status: 'approved' }));
-  await assertFails(setDoc(doc(as('ann'), 'listings/m'), { ...listing, ownerId: 'zed' }));
-  await assertFails(setDoc(doc(as('bad'), 'listings/m'), { ...listing, ownerId: 'bad' }));
-  await assertFails(updateDoc(doc(as('ann'), 'listings/wait'), { status: 'approved' }));
-  await assertFails(updateDoc(doc(as('ann'), 'listings/live'), { price: 1 }));
-  await assertSucceeds(updateDoc(doc(as('ann'), 'listings/live'), { status: 'sold' }));
-  await assertSucceeds(updateDoc(doc(as('boss'), 'listings/wait'), { status: 'approved' }));
-  await assertFails(deleteDoc(doc(as('zed'), 'listings/wait')));
-  await assertSucceeds(deleteDoc(doc(as('ann'), 'listings/wait')));
-});
-test('listings go live at once only when the admin allows it', async () => {
-  const live = { ...listing, status: 'approved' };
-  await assertSucceeds(setDoc(doc(as('boss'), 'settings/app'), { autoApprove: false }));
-  await assertFails(setDoc(doc(as('ann'), 'listings/a'), live));
-  await assertFails(setDoc(doc(as('ann'), 'settings/app'), { autoApprove: true }));
-  await assertSucceeds(updateDoc(doc(as('boss'), 'settings/app'), { autoApprove: true }));
-  await assertSucceeds(setDoc(doc(as('ann'), 'listings/a'), live));
-  await assertFails(setDoc(doc(as('ann'), 'listings/b'), { ...live, ownerId: 'zed' }));
-  await assertFails(setDoc(doc(as('bad'), 'listings/b'), { ...live, ownerId: 'bad' }));
 });
 test('orders and questions stay between the user and the admin', async () => {
   await assertSucceeds(setDoc(doc(as('ann'), 'orders/n'), order));

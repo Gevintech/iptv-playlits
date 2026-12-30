@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repair_core/src/compat.dart';
+import 'package:repair_core/src/secret_codes.dart';
 
 void main() {
   test('reads a wrapped, numbered list copied from WhatsApp', () {
@@ -94,5 +95,30 @@ spark 8 = Infinix Hot 10 Lite ✅
 
   test('a file name becomes a title', () {
     expect(titleFromFile('back_camera-12mp.pdf'), 'Back camera 12mp');
+  });
+
+  test('secret codes: admin lines are added to the built-in ones', () {
+    expect(parseCode('*#06# = Shows the IMEI')!.code, '*#06#');
+    expect(parseCode('.12345+= = Hardware test')!.code, '.12345+=');
+    expect(parseCode('*#1#=Test')!.does, 'Test');
+    expect(parseCode('no code here'), isNull);
+    final all = codeBrands([
+      (name: 'SAMSUNG', color: '', lines: ['*#0*# = Mine', '*#5# = New']),
+      (name: 'Bontel', color: 'D32F2F', lines: ['*#9# = Test']),
+    ]);
+    expect(all.first.name, 'All phones');
+    final s = all.where((b) => compact(b.name) == 'samsung').single;
+    expect(s.codes.where((c) => c.code == '*#0*#').single.does, 'Mine');
+    expect(s.codes.last.code, '*#5#');
+    expect(all.where((b) => b.name == 'Bontel').single.codes, hasLength(1));
+  });
+
+  test('no built-in code wipes or resets a phone', () {
+    for (final b in codeBrands(const [])) {
+      for (final c in [...b.codes, ...commonCodes(b.name)]) {
+        expect(c.code, isNot(anyOf(contains('7780'), contains('2767'))));
+        expect(c.does.toLowerCase(), isNot(contains('reset')));
+      }
+    }
   });
 }

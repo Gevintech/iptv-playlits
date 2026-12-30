@@ -11,11 +11,6 @@ service cloud.firestore {
       let profile = /databases/$(db)/documents/users/$(request.auth.uid);
       return exists(profile) && get(profile).data.get('blocked', false) != true;
     }
-    // The admin can let items for sale go live without approval.
-    function autoApprove() {
-      let app = /databases/$(db)/documents/settings/app;
-      return exists(app) && get(app).data.get('autoApprove', false) == true;
-    }
     function isText(field, max) {
       return request.resource.data[field] is string
         && request.resource.data[field].size() <= max;
@@ -36,7 +31,7 @@ service cloud.firestore {
         'notices'];
       allow write: if isAdmin() && col in ['settings', 'banners', 'brands',
         'models', 'folders', 'files', 'parts', 'compat', 'ics', 'products',
-        'services', 'notices', 'listings', 'technicians', 'orders',
+        'services', 'notices', 'technicians', 'orders',
         'requests', 'users'];
     }
 
@@ -55,32 +50,6 @@ service cloud.firestore {
             .hasAny(['blocked']);
       // A blocked user cannot delete the profile to get unblocked.
       allow delete: if mine() && resource.data.get('blocked', false) != true;
-    }
-
-    match /listings/{id} {
-      function owner() {
-        return signedIn() && resource.data.ownerId == request.auth.uid;
-      }
-      allow read: if resource.data.status == 'approved' || owner() || isAdmin();
-      allow create: if signedIn() && activeUser()
-        && request.resource.data.keys().hasOnly(['title', 'price', 'location',
-          'details', 'phone', 'condition', 'image', 'ownerId', 'ownerName',
-          'status', 'createdAt'])
-        && request.resource.data.ownerId == request.auth.uid
-        && (request.resource.data.status == 'pending'
-          || (request.resource.data.status == 'approved' && autoApprove()))
-        && filled('title', 100) && isText('details', 2000)
-        && isText('location', 100) && isText('phone', 40)
-        && isText('condition', 30) && isText('image', 2000)
-        && isText('ownerName', 100)
-        && request.resource.data.price is number
-        && request.resource.data.price >= 0;
-      // The seller may only mark a live item as sold.
-      allow update: if owner() && resource.data.status == 'approved'
-        && request.resource.data.status == 'sold'
-        && request.resource.data.diff(resource.data).affectedKeys()
-            .hasOnly(['status']);
-      allow delete: if owner();
     }
 
     match /technicians/{uid} {

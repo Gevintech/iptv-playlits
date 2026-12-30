@@ -33,6 +33,7 @@ const appIcons = <String, IconData>{
   'chip': Icons.memory_rounded,
   'cart': Icons.shopping_cart_outlined,
   'sell': Icons.sell_outlined,
+  'dial': Icons.dialpad_rounded,
   'tools': Icons.handyman_outlined,
   'meter': Icons.speed_rounded,
   'heat': Icons.local_fire_department_outlined,
@@ -191,6 +192,100 @@ class AppImage extends StatelessWidget {
   }
 }
 
+/// Logos that come with the app. True when the name must be written next to it.
+const _logos = <String, bool>{
+  'apple': true,
+  'asus': false,
+  'google': true,
+  'honor': false,
+  'htc': false,
+  'huawei': true,
+  'lenovo': false,
+  'lg': false,
+  'mediatek': false,
+  'meizu': true,
+  'motorola': true,
+  'nokia': false,
+  'oneplus': true,
+  'oppo': false,
+  'qualcomm': true,
+  'samsung': false,
+  'sony': false,
+  'vivo': false,
+  'xiaomi': true,
+};
+
+/// A brand on a tile in its own colour: the logo the admin uploaded, the one
+/// that comes with the app, or else the name.
+class BrandLogo extends StatelessWidget {
+  const BrandLogo(
+      {super.key,
+      required this.name,
+      required this.color,
+      this.logo = '',
+      this.width = 104,
+      this.height = 46});
+
+  BrandLogo.of(Doc brand, {super.key, this.width = 104, this.height = 46})
+      : name = brand.s('name'),
+        color = brand.s('color'),
+        logo = brand.s('logo');
+
+  final String name;
+  final String color;
+  final String logo;
+  final double width;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    final back = colorOf(color);
+    final ink = textOn(back);
+    final key = compact(name);
+    final withName = _logos[key];
+    final label = Text(name,
+        maxLines: 1,
+        style: TextStyle(
+            color: ink, fontSize: 19, height: 1.2, fontWeight: FontWeight.w700));
+    return Ink(
+      width: width,
+      height: height,
+      padding: logo.isEmpty
+          ? const EdgeInsets.symmetric(horizontal: 12, vertical: 10)
+          : const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+          color: logo.isEmpty ? back : Colors.white,
+          border: logo.isEmpty ? null : Border.all(color: Brand.line),
+          borderRadius: BorderRadius.circular(12)),
+      child: logo.isNotEmpty
+          ? Semantics(
+              label: name,
+              child: SizedBox.expand(
+                  child: AppImage(logo, fit: BoxFit.contain)))
+          // Part of a picture, so it ignores the text size setting.
+          : MediaQuery.withNoTextScaling(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  if (withName != null)
+                    ConstrainedBox(
+                      constraints: BoxConstraints(
+                          maxHeight: withName ? 27 : 24, maxWidth: 92),
+                      child: Image.asset('assets/brands/$key.png',
+                          package: 'repair_core',
+                          color: ink,
+                          excludeFromSemantics: withName,
+                          semanticLabel: withName ? null : name),
+                    ),
+                  if (withName ?? false) const SizedBox(width: 8),
+                  if (withName ?? true) label,
+                ]),
+              ),
+            ),
+    );
+  }
+}
+
 /// Listens to a collection and handles loading, errors and re-subscribing.
 class Watch extends StatefulWidget {
   const Watch(
@@ -337,7 +432,6 @@ class StatusChip extends StatelessWidget {
       'pending' => ('Waiting for approval', const Color(0xFF8A5300)),
       'approved' => ('Live', Brand.green),
       'rejected' => ('Not approved', const Color(0xFFB3261E)),
-      'sold' => ('Sold', Brand.grey),
       'new' => ('New', const Color(0xFF8A5300)),
       'confirmed' => ('Confirmed', const Color(0xFF0B4FA8)),
       'sent' => ('On the way', const Color(0xFF0B4FA8)),

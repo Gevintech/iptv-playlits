@@ -8,6 +8,7 @@ import 'ads.dart';
 import 'common.dart';
 import 'ics.dart';
 import 'library.dart';
+import 'marquee.dart';
 import 'others.dart';
 import 'search.dart';
 import 'store.dart';
@@ -31,8 +32,11 @@ class HomePage extends StatelessWidget {
         const SizedBox(height: 12),
         const _Shortcuts(),
         const _Message(),
-        const _Head('Phone brands'),
-        const _Brands(),
+        const _BrandsHead(),
+        Watch(
+          Col.brands,
+          builder: (_, docs) => BrandMarquee(docs..sort(byOrder)),
+        ),
         const _Head('Popular parts'),
         Watch(
           Col.parts,
@@ -163,7 +167,7 @@ class _Shortcuts extends StatelessWidget {
               onTap: () => go<void>(context, item.$3),
               child: Column(
                 children: [
-                  Icon(item.$1, color: Brand.navy, size: 28),
+                  Icon(item.$1, color: Brand.three[i], size: 28),
                   const SizedBox(height: 6),
                   Text(
                     item.$2,
@@ -232,7 +236,7 @@ class _BellState extends State<_Bell> {
           icon: Badge(
             isLabelVisible: unread > 0,
             label: Text('$unread'),
-            backgroundColor: Brand.navy,
+            backgroundColor: Brand.red,
             child: const Icon(Icons.notifications_none_rounded, size: 29),
           ),
         );
@@ -241,26 +245,24 @@ class _BellState extends State<_Bell> {
   );
 }
 
-class _Brands extends StatelessWidget {
-  const _Brands();
+class _BrandsHead extends StatelessWidget {
+  const _BrandsHead();
 
   @override
-  Widget build(BuildContext context) => Watch(
-    Col.brands,
-    builder: (context, docs) => LayoutBuilder(
-      builder: (context, box) {
-        docs.sort(byOrder);
-        final letters = MediaQuery.textScalerOf(context).scale(1);
-        final cols = (box.maxWidth / (76 * letters)).floor().clamp(3, 10);
-        final w = box.maxWidth / cols;
-        return Wrap(
-          runSpacing: 8,
-          children: [
-            for (final b in docs) SizedBox(width: w, child: BrandTile(b)),
-          ],
-        );
-      },
-    ),
+  Widget build(BuildContext context) => Row(
+    children: [
+      const Expanded(child: _Head('Phone brands')),
+      Padding(
+        padding: const EdgeInsets.only(top: 14),
+        child: TextButton(
+          onPressed: () => go<void>(context, const BrandsScreen()),
+          child: const Text(
+            'See all',
+            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+          ),
+        ),
+      ),
+    ],
   );
 }
 

@@ -162,8 +162,6 @@ class DemoBackend implements Backend {
   Future<void> deleteAccount(String password) async {
     final uid = _user.value?.uid;
     if (uid == null) return;
-    _col(Col.listings).removeWhere((_, d) => d['ownerId'] == uid);
-    await _save(Col.listings);
     await delete(Col.technicians, uid);
     await delete(Col.users, uid);
     await signOut();

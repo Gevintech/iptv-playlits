@@ -104,6 +104,8 @@ const _brandWords = <String, List<String>>{
   'oppo': ['Reno'],
   'apple': ['iPhone', 'iPad'],
   'motorola': ['Moto'],
+  'google': ['Pixel', 'Nexus'],
+  'sony': ['Xperia'],
 };
 
 /// The names a brand is known by.

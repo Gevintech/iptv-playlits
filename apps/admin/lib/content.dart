@@ -37,7 +37,14 @@ class _SectionScreenState extends State<SectionScreen> {
               icon: const Icon(Icons.content_paste_rounded),
               label: const Text('Paste list'),
             ),
-          if (s.col == Col.files)
+          if (s.col == Col.brands)
+          TextButton.icon(
+            style: TextButton.styleFrom(foregroundColor: Brand.mainDark),
+            onPressed: () => _addMissingBrands(context),
+            icon: const Icon(Icons.playlist_add_rounded),
+            label: const Text('Add common'),
+          ),
+        if (s.col == Col.files)
             TextButton.icon(
               style: TextButton.styleFrom(foregroundColor: Brand.mainDark),
               onPressed: () => go<void>(context, const ManyFilesScreen()),
@@ -181,6 +188,25 @@ class _SectionScreenState extends State<SectionScreen> {
         );
       },
     );
+  }
+}
+
+/// Adds the well-known brands that are not in the app yet.
+Future<void> _addMissingBrands(BuildContext context) async {
+  var added = 0;
+  final ok = await attempt(context, () async {
+    final docs = await backend.watch(Col.brands).first;
+    final have = {for (final d in docs) compact(d.s('name'))};
+    var last = docs.fold<num>(
+        0, (m, d) => d.n('order') > m ? d.n('order') : m);
+    for (final e in starterData()[Col.brands]!.entries) {
+      if (have.contains(compact('${e.value['name']}'))) continue;
+      await backend.set(Col.brands, e.key, {...e.value, 'order': ++last});
+      added++;
+    }
+  });
+  if (ok && context.mounted) {
+    toast(context, added == 0 ? 'You have them all' : 'Added $added brands');
   }
 }
 

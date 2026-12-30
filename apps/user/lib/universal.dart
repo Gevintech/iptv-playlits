@@ -4,7 +4,6 @@ import 'package:repair_core/repair_core.dart';
 
 import 'ads.dart';
 import 'common.dart';
-import 'library.dart';
 import 'others.dart';
 
 /// Part types as wide tiles, two in a row (one when the letters are large).
@@ -22,7 +21,7 @@ class PartGrid extends StatelessWidget {
         spacing: 10,
         runSpacing: 10,
         children: [
-          for (final p in parts)
+          for (final (i, p) in parts.indexed)
             SizedBox(
               width: w,
               child: TapCard(
@@ -30,7 +29,11 @@ class PartGrid extends StatelessWidget {
                 onTap: () => go<void>(context, PartScreen(p)),
                 child: Row(
                   children: [
-                    IconBox(iconOf(p.s('icon')), size: 36),
+                    IconBox(
+                      iconOf(p.s('icon')),
+                      size: 36,
+                      color: Brand.three[i % 3],
+                    ),
                     const SizedBox(width: 10),
                     Expanded(
                       child: SizedBox(
@@ -173,16 +176,19 @@ class _PartScreenState extends State<PartScreen> {
     return CardGrid(
       count: all.length + (others > 0 ? 1 : 0),
       card: (i) => i < all.length
-          ? StepCard(
-              picture: BrandBadge(all[i], size: 48),
-              title: all[i].s('name'),
+          ? LogoCard(
+              logo: BrandLogo.of(all[i], width: double.infinity, height: 54),
               sub: countOf(byBrand[all[i]]!.length, 'list'),
               onTap: () =>
                   go<void>(context, PartScreen(widget.part, brand: all[i])),
             )
-          : StepCard(
-              picture: const IconBox(Icons.devices_other_rounded),
-              title: 'Other phones',
+          : LogoCard(
+              logo: const BrandLogo(
+                name: 'Other phones',
+                color: '5F6673',
+                width: double.infinity,
+                height: 54,
+              ),
               sub: countOf(others, 'list'),
               onTap: () =>
                   go<void>(context, PartScreen(widget.part, others: true)),

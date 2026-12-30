@@ -183,8 +183,6 @@ class Dashboard extends StatelessWidget {
           const _Head('Waiting for you'),
           const _Todo(Icons.receipt_long_rounded, 'New orders', Col.orders,
               'new', OrdersAdmin()),
-          const _Todo(Icons.sell_rounded, 'Items to approve', Col.listings,
-              'pending', ListingsAdmin()),
           const _Todo(Icons.engineering_rounded, 'Technicians to approve',
               Col.technicians, 'pending', TechniciansAdmin()),
           const _Todo(Icons.chat_rounded, 'Questions to answer', Col.requests,

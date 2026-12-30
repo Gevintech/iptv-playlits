@@ -62,15 +62,29 @@ void main() {
     }
   });
 
-  testWidgets('approving an item makes it live', (t) async {
+  testWidgets('approving a technician makes them live', (t) async {
     await open(t);
     await shot(t, '1_dashboard');
-    await tap(t, find.text('Items to approve'));
-    await shot(t, '2_approve');
+    await backend.set(Col.technicians, 't1', {'status': 'pending'});
+    await tap(t, find.text('Technicians to approve'));
     await tap(t, find.text('Approve'));
-    final d = (await backend.watch(Col.listings).first)
-        .firstWhere((d) => d.id == 'l2');
+    final d = (await backend.watch(Col.technicians).first).single;
     expect(d.s('status'), 'approved');
+  });
+
+  testWidgets('adding the common brands keeps mine', (t) async {
+    await open(t);
+    await backend.delete(Col.brands, 'huawei');
+    await backend.delete(Col.brands, 'sony');
+    await backend.set(Col.brands, 'mine', {'name': 'SONY', 'order': 99});
+    await tap(t, find.text('Brands'));
+    await tap(t, find.text('Add common'));
+    expect(find.text('Added 1 brands'), findsOneWidget);
+    final names = [
+      for (final d in await backend.watch(Col.brands).first) d.s('name'),
+    ];
+    expect(names, containsAll(['Huawei', 'SONY']));
+    expect(names, isNot(contains('Sony')));
   });
 
   testWidgets('pasting a list saves every group', (t) async {

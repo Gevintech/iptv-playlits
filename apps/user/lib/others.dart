@@ -4,7 +4,7 @@ import 'package:repair_core/repair_core.dart';
 import 'account.dart';
 import 'common.dart';
 import 'ics.dart';
-import 'market.dart';
+import 'forms.dart';
 import 'shop.dart';
 import 'store.dart';
 import 'universal.dart';
@@ -73,14 +73,14 @@ class OthersPage extends StatelessWidget {
     body: ListView(
       padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + menuRoom(context)),
       children: [
-        for (final l in _links)
+        for (final (i, l) in _links.indexed)
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
             child: TapCard(
               onTap: () => l.$3(context),
               child: Row(
                 children: [
-                  IconBox(l.$1),
+                  IconBox(l.$1, color: Brand.three[i % 3]),
                   const SizedBox(width: 14),
                   Expanded(
                     child: Text(

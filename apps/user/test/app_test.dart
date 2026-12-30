@@ -4,8 +4,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:repair_core/repair_core.dart';
+import 'package:repairlink/codes.dart';
 import 'package:repairlink/library.dart';
 import 'package:repairlink/main.dart';
+import 'package:repairlink/marquee.dart';
 import 'package:repairlink/others.dart';
 import 'package:repairlink/shop.dart';
 import 'package:repairlink/store.dart';
@@ -164,7 +166,9 @@ void main() {
 
   testWidgets('diagrams: brand, phone, section, diagram', (t) async {
     await start(t);
-    await tap(t, find.text('Apple'));
+    await tap(t, find.text('See all'));
+    await tap(t, find.byWidgetPredicate(
+        (w) => w is BrandLogo && w.name == 'Apple'));
     await shot(t, '9a_phones');
     await tap(t, find.text('iPhone 15 Pro'));
     await shot(t, '9b_sections');
@@ -252,34 +256,54 @@ void main() {
     expect(find.text('2 × Digital Multimeter'), findsOneWidget);
   });
 
-  testWidgets('a new item for sale waits for approval', (t) async {
+  testWidgets('codes: brand, then its codes', (t) async {
     await start(t);
-    await tap(t, find.text('Market'));
-    await shot(t, '7_market');
-    await tap(t, find.text('Sell something'));
-    await tap(t, find.text('Post my item'));
-    expect(find.text('Please fill this in'), findsWidgets);
-    await t.enterText(input('What are you selling?'), 'Old charger');
-    await t.enterText(input('Price (UGX)'), '5,000');
-    await t.enterText(input('Where are you? (town)'), 'Gulu');
-    await tap(t, find.text('Post my item'));
-    final mine = (await backend.watch(Col.listings).first)
-        .firstWhere((d) => d.s('title') == 'Old charger');
-    expect(mine.s('status'), 'pending');
-    expect(mine.n('price'), 5000);
-    expect(find.text('Old charger'), findsNothing);
+    await backend.set(Col.brands, 'samsung', {
+      'codes': ['*#777# = My own code'],
+    });
+    await tap(t, find.text('S-Codes'));
+    await shot(t, '7_codes');
+    await t.enterText(find.byType(TextField).hitTestable(), 'sams');
+    await settle(t);
+    await tap(t, find.byType(BrandLogo).hitTestable().first);
+    expect(find.text('Samsung codes'), findsOneWidget);
+    expect(find.text('*#0*#'), findsOneWidget);
+    await shot(t, '7b_codes');
+    await tap(t, find.text('*#777#'));
+    expect(find.text('Copied *#777#'), findsOneWidget);
   });
 
-  testWidgets('items go live at once when the admin allows it', (t) async {
+  testWidgets('a phone leads to the codes of its brand', (t) async {
     await start(t);
-    await backend.set(Col.settings, 'app', {'autoApprove': true});
-    await tap(t, find.text('Market'));
-    await tap(t, find.text('Sell something'));
-    await t.enterText(input('What are you selling?'), 'Old charger');
-    await t.enterText(input('Price (UGX)'), '5000');
-    await t.enterText(input('Where are you? (town)'), 'Gulu');
-    await tap(t, find.text('Post my item'));
-    expect(find.text('Old charger'), findsOneWidget);
+    await tap(t, find.text('See all'));
+    await shot(t, '9_brands');
+    await tap(t, find.byWidgetPredicate(
+        (w) => w is BrandLogo && w.name == 'Apple'));
+    await tap(t, find.text('iPhone 15 Pro'));
+    await tap(t, find.text('Secret codes'));
+    expect(find.text('*3001#12345#*'), findsOneWidget);
+    expect(find.text('*#*#4636#*#*'), findsNothing);
+  });
+
+  testWidgets('the logos move by themselves and can be tapped', (t) async {
+    await start(t);
+    await t.ensureVisible(find.byType(BrandMarquee));
+    await settle(t);
+    final logo = find.descendant(
+        of: find.byType(BrandMarquee), matching: find.byType(BrandLogo));
+    final list = t.widget<ListView>(find.descendant(
+        of: find.byType(BrandMarquee), matching: find.byType(ListView)));
+    final before = list.controller!.offset;
+    await settle(t);
+    expect(list.controller!.offset, greaterThan(before));
+    final finger = await t.startGesture(t.getCenter(logo.at(2)));
+    await t.pump();
+    final held = list.controller!.offset;
+    await settle(t);
+    expect(list.controller!.offset, held);
+    await finger.up();
+    await settle(t);
+    expect(find.byType(BrandScreen), findsOneWidget);
   });
 
   testWidgets('a blocked user cannot order', (t) async {
@@ -302,7 +326,7 @@ void main() {
     }
     await shot(t, '1c_home_end');
     expect(t.getBottomLeft(find.text('Video Lessons')).dy,
-        lessThan(t.getTopLeft(find.byIcon(Icons.checklist_rounded).last).dy));
+        lessThan(t.getTopLeft(find.byIcon(Icons.dialpad_rounded).last).dy));
     await tap(t, find.text('Shop'));
     await tap(t, find.text('Add to cart').first);
     for (var i = 0; i < 6; i++) {
@@ -338,7 +362,7 @@ void main() {
       await start(t, size: size, scale: scale);
       await t.drag(find.byType(ListView).first, const Offset(0, -900));
       await settle(t);
-      for (final tab in ['Parts', 'Market', 'Shop', 'More']) {
+      for (final tab in ['Parts', 'S-Codes', 'Shop', 'More']) {
         await tap(t, find.text(tab).last);
       }
       await tap(t, find.text('Home'));
@@ -349,7 +373,8 @@ void main() {
       final part = await doc(Col.parts, 'display');
       final brand = await doc(Col.brands, 'tecno');
       for (final page in [
-        BrandScreen(brand), ModelScreen(phone), //
+        const BrandsScreen(), BrandScreen(brand), ModelScreen(phone), //
+        CodesScreen(codeBrands(const [])[10], phone: 'Spark 7'),
         PhoneFilesScreen(phone, 'Hardware solution'),
         PartScreen(part), PartScreen(part, brand: brand),
       ]) {

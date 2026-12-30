@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:repair_core/repair_core.dart';
 
-import 'market.dart';
+import 'forms.dart';
 import 'store.dart';
 import 'traces.dart';
 
@@ -133,7 +133,7 @@ class _AuthHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => CustomPaint(
-        painter: const TracePainter(Color(0x40E85D04), lines: 2),
+        painter: const TracePainter(Color(0x401565D8), lines: 2),
         child: Container(
           width: double.infinity,
           padding: EdgeInsets.fromLTRB(
@@ -162,7 +162,7 @@ class RepairLinkName extends StatelessWidget {
   Widget build(BuildContext context) => Text.rich(
         const TextSpan(children: [
           TextSpan(text: 'Repair'),
-          TextSpan(text: 'Link', style: TextStyle(color: Brand.navy)),
+          TextSpan(text: 'Link', style: TextStyle(color: Brand.red)),
         ]),
         style: TextStyle(
             color: Brand.main,

@@ -13,7 +13,6 @@ abstract final class Col {
   static const ics = 'ics';
   static const products = 'products';
   static const services = 'services';
-  static const listings = 'listings';
   static const technicians = 'technicians';
   static const orders = 'orders';
   static const requests = 'requests';
