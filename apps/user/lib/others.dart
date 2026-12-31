@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:repair_core/repair_core.dart';
+import 'package:share_plus/share_plus.dart';
 
 import 'account.dart';
 import 'common.dart';
@@ -8,48 +9,6 @@ import 'forms.dart';
 import 'shop.dart';
 import 'store.dart';
 import 'universal.dart';
-
-typedef _Link = (IconData, String, void Function(BuildContext));
-
-final List<_Link> _links = [
-  (Icons.memory_rounded, 'Find IC', (c) => go<void>(c, const IcPage())),
-  (Icons.favorite_rounded, 'Saved', (c) => go<void>(c, const SavedScreen())),
-  (
-    Icons.receipt_long_rounded,
-    'My orders',
-    (c) async {
-      if (await requireUser(c) != null && c.mounted) {
-        await go<void>(c, const OrdersScreen());
-      }
-    },
-  ),
-  (
-    Icons.miscellaneous_services_rounded,
-    'Services',
-    (c) => go<void>(c, const ServicesScreen()),
-  ),
-  (
-    Icons.engineering_rounded,
-    'Technicians',
-    (c) => go<void>(c, const TechniciansScreen()),
-  ),
-  (
-    Icons.add_comment_rounded,
-    'Ask for an item',
-    (c) => go<void>(c, const RequestScreen()),
-  ),
-  (
-    Icons.notifications_rounded,
-    'Notifications',
-    (c) => go<void>(c, const NoticesScreen()),
-  ),
-  (
-    Icons.person_rounded,
-    'My account',
-    (c) => go<void>(c, const AccountScreen()),
-  ),
-  (Icons.support_agent_rounded, 'Get help', openSupport),
-];
 
 void openSupport(BuildContext context) {
   final phone = store.settings.s('whatsapp');
@@ -64,41 +23,156 @@ void openSupport(BuildContext context) {
   }
 }
 
+/// Opens the Telegram chat for help, or our own form when there is none.
+void openTelegram(BuildContext context) {
+  final t = store.settings.s('telegram').trim();
+  if (t.isEmpty) {
+    go<void>(context, const RequestScreen());
+  } else {
+    openLink(
+      context,
+      t.startsWith('http')
+          ? t
+          : 'https://t.me/${t.replaceFirst('@', '').replaceFirst('t.me/', '')}',
+    );
+  }
+}
+
+/// Opens the store page. Without one (or with [stars] and no store page) the
+/// user can write to us instead.
+void rateApp(BuildContext context, {int stars = 0}) {
+  final link = store.settings.s('appLink').trim();
+  if (link.isNotEmpty) {
+    openLink(context, link);
+  } else {
+    go<void>(
+      context,
+      RequestScreen(
+        title: 'Rate the app',
+        label: 'How do you like the app?',
+        text: stars > 0 ? 'My rating: ${countOf(stars, 'star')}. ' : '',
+      ),
+    );
+  }
+}
+
+Future<void> shareApp(BuildContext context) async {
+  final link = store.settings.s('appLink').trim();
+  // Tablets show the share menu next to what was tapped.
+  final box = context.findRenderObject() as RenderBox?;
+  await attempt(
+    context,
+    () => SharePlus.instance.share(
+      ShareParams(
+        text:
+            'Repair Link: find parts that fit, codes and guides for phone '
+                    'repair. $link'
+                .trim(),
+        sharePositionOrigin: box == null
+            ? null
+            : box.localToGlobal(Offset.zero) & box.size,
+      ),
+    ),
+  );
+}
+
 class OthersPage extends StatelessWidget {
   const OthersPage({super.key});
 
+  static Future<void> _orders(BuildContext c) async {
+    if (await requireUser(c) != null && c.mounted) {
+      await go<void>(c, const OrdersScreen());
+    }
+  }
+
+  static void _text(BuildContext c, String title, String key, String text) {
+    final own = store.settings.s(key).trim();
+    go<void>(
+      c,
+      FileScreen(
+        Doc('', {
+          'title': title,
+          'kind': 'text',
+          'text': own.isEmpty ? text.trim() : own,
+        }),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('More')),
+    backgroundColor: Brand.paper,
+    appBar: AppBar(backgroundColor: Brand.paper, title: const Text('More')),
     body: ListView(
-      padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + menuRoom(context)),
+      padding: EdgeInsets.fromLTRB(16, 8, 16, 16 + menuRoom(context)),
       children: [
-        for (final (i, l) in _links.indexed)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: TapCard(
-              onTap: () => l.$3(context),
-              child: Row(
-                children: [
-                  IconBox(l.$1, color: Brand.three[i % 3]),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Text(
-                      l.$2,
-                      style: const TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                  const Icon(Icons.chevron_right_rounded, color: Brand.grey),
-                ],
-              ),
-            ),
+        const _ExpertsCard(),
+        const SizedBox(height: 16),
+        _Group([
+          (
+            Icons.add_shopping_cart_rounded,
+            0xFF4A90F0,
+            'Ask for an item',
+            (c) => go<void>(c, const RequestScreen()),
           ),
+          (
+            Icons.warning_rounded,
+            0xFFF28C38,
+            'Report an issue',
+            (c) => go<void>(c, const RequestScreen.issue()),
+          ),
+          (
+            Icons.notifications_rounded,
+            0xFF9575E0,
+            'Notifications',
+            (c) => go<void>(c, const NoticesScreen()),
+          ),
+        ]),
+        _Group([
+          (
+            Icons.bookmark_rounded,
+            0xFFEC5F93,
+            'Saved',
+            (c) => go<void>(c, const SavedScreen()),
+          ),
+          (Icons.inventory_2_rounded, 0xFF43B05C, 'My orders', _orders),
+          (
+            Icons.tune_rounded,
+            0xFF3FA0E8,
+            'Services',
+            (c) => go<void>(c, const ServicesScreen()),
+          ),
+        ]),
+        const _Group([
+          (Icons.star_rounded, 0xFFF0AE1B, 'Rate App', rateApp),
+          (Icons.ios_share_rounded, 0xFF35B384, 'Share App', shareApp),
+        ]),
+        _Group([
+          (Icons.mail_rounded, 0xFF4A90F0, 'Contact us', openSupport),
+          (
+            Icons.description_rounded,
+            0xFF6478E8,
+            'Terms and conditions',
+            (c) => _text(c, 'Terms and conditions', 'terms', termsText),
+          ),
+          (
+            Icons.verified_user_rounded,
+            0xFF1F9E98,
+            'Privacy Policy',
+            (c) => _text(c, 'Privacy Policy', 'privacy', privacyText),
+          ),
+        ]),
+        _Group([
+          (
+            Icons.person_rounded,
+            0xFF1565D8,
+            'My account',
+            (c) => go<void>(c, const AccountScreen()),
+          ),
+        ]),
         if (backend.isDemo)
           const Padding(
-            padding: EdgeInsets.all(12),
+            padding: EdgeInsets.all(8),
             child: Text(
               'Demo mode: example content, saved on this phone only.',
               style: TextStyle(fontSize: 14, color: Brand.grey),
@@ -106,6 +180,125 @@ class OthersPage extends StatelessWidget {
           ),
       ],
     ),
+  );
+}
+
+class _ExpertsCard extends StatelessWidget {
+  const _ExpertsCard();
+
+  @override
+  Widget build(BuildContext context) => Material(
+    borderRadius: BorderRadius.circular(18),
+    clipBehavior: Clip.antiAlias,
+    child: Ink(
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(colors: [Brand.mainDark, Color(0xFF2F7DE9)]),
+      ),
+      child: InkWell(
+        onTap: () => go<void>(context, const TechniciansScreen()),
+        child: const Padding(
+          padding: EdgeInsets.all(14),
+          child: Row(
+            children: [
+              CircleAvatar(
+                radius: 26,
+                backgroundColor: Color(0x33FFFFFF),
+                child: Icon(
+                  Icons.people_rounded,
+                  color: Colors.white,
+                  size: 30,
+                ),
+              ),
+              SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Experts',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    Text(
+                      'Find a technician near you',
+                      style: TextStyle(color: Colors.white, fontSize: 14),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_right_rounded, color: Colors.white, size: 28),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// Several links in one card: icon, its colour, name, what it opens.
+class _Group extends StatelessWidget {
+  const _Group(this.links);
+  final List<(IconData, int, String, void Function(BuildContext))> links;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    margin: const EdgeInsets.only(bottom: 16),
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(18),
+      boxShadow: const [
+        BoxShadow(
+          color: Color(0x0F000000),
+          blurRadius: 12,
+          offset: Offset(0, 3),
+        ),
+      ],
+    ),
+    child: Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(18),
+      clipBehavior: Clip.antiAlias,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 5),
+        child: Column(
+          children: [
+            for (final (i, l) in links.indexed) ...[
+              if (i > 0) const Divider(indent: 74),
+              Builder(
+                builder: (context) => ListRow(
+                  icon: _ColorIcon(l.$1, Color(l.$2)),
+                  text: l.$3,
+                  onTap: () => l.$4(context),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+class _ColorIcon extends StatelessWidget {
+  const _ColorIcon(this.icon, this.color);
+  final IconData icon;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 38,
+    height: 38,
+    decoration: BoxDecoration(
+      gradient: LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [Color.lerp(color, Colors.white, .3)!, color],
+      ),
+      borderRadius: BorderRadius.circular(11),
+    ),
+    child: Icon(icon, color: Colors.white, size: 22),
   );
 }
 
@@ -177,8 +370,26 @@ class _NoticesScreenState extends State<NoticesScreen> {
 }
 
 class RequestScreen extends StatefulWidget {
-  const RequestScreen({super.key, this.text = ''});
+  const RequestScreen({
+    super.key,
+    this.text = '',
+    this.title = 'Ask us',
+    this.label = 'What are you looking for?',
+  }) : mark = '';
+
+  /// Something in the app or an order went wrong.
+  const RequestScreen.issue({super.key})
+    : text = '',
+      title = 'Report an issue',
+      label = 'What went wrong?',
+      mark = 'Issue: ';
+
   final String text;
+  final String title;
+  final String label;
+
+  /// Put before the text, so the admin sees what it is about.
+  final String mark;
 
   @override
   State<RequestScreen> createState() => _RequestScreenState();
@@ -201,7 +412,7 @@ class _RequestScreenState extends State<RequestScreen> {
     final ok = await attempt(
       context,
       () => backend.add(Col.requests, {
-        'text': _text.text.trim(),
+        'text': '${widget.mark}${_text.text.trim()}',
         'userId': u.uid,
         'name': u.name,
         'phone': u.phone,
@@ -219,11 +430,11 @@ class _RequestScreenState extends State<RequestScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Ask us')),
+    appBar: AppBar(title: Text(widget.title)),
     body: Form(
       key: _form,
       child: FormBody([
-        Field(_text, 'What are you looking for?', lines: 4, max: 1000),
+        Field(_text, widget.label, lines: 4, max: 980),
         BusyButton(label: 'Send', onPressed: _send),
         ValueListenableBuilder(
           valueListenable: backend.user,
@@ -242,7 +453,7 @@ class _RequestScreenState extends State<RequestScreen> {
                         const Padding(
                           padding: EdgeInsets.only(top: 30, bottom: 12),
                           child: Text(
-                            'Your questions',
+                            'Your messages',
                             style: TextStyle(
                               fontSize: 18,
                               fontWeight: FontWeight.w700,
@@ -266,7 +477,7 @@ class _RequestScreenState extends State<RequestScreen> {
                                   const SizedBox(height: 6),
                                   Text(
                                     d.s('reply').isEmpty
-                                        ? 'We are looking for it.'
+                                        ? 'We will answer you here.'
                                         : 'Answer: ${d.s('reply')}',
                                     style: const TextStyle(fontSize: 15),
                                   ),
@@ -444,7 +655,7 @@ class _TechniciansScreenState extends State<TechniciansScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Technicians')),
+    appBar: AppBar(title: const Text('Experts')),
     bottomNavigationBar: SafeArea(
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -454,7 +665,7 @@ class _TechniciansScreenState extends State<TechniciansScreen> {
               await go<void>(context, const JoinScreen());
             }
           },
-          child: const Text('I am a technician. Add me'),
+          child: const Text('I am an expert. Add me'),
         ),
       ),
     ),

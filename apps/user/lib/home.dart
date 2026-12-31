@@ -5,13 +5,16 @@ import 'package:repair_core/repair_core.dart';
 
 import 'account.dart';
 import 'ads.dart';
+import 'calculators.dart';
 import 'common.dart';
+import 'explore.dart';
 import 'ics.dart';
 import 'library.dart';
 import 'marquee.dart';
 import 'others.dart';
 import 'search.dart';
 import 'store.dart';
+import 'tools.dart';
 import 'traces.dart';
 import 'universal.dart';
 
@@ -29,40 +32,195 @@ class HomePage extends StatelessWidget {
       padding: EdgeInsets.fromLTRB(16, 4, 16, 24 + menuRoom(context)),
       children: [
         const _SearchPanel(),
-        const SizedBox(height: 12),
+        Heading(
+          'Phone brands',
+          top: 18,
+          action: 'See all',
+          onAction: () => go<void>(context, const BrandsScreen()),
+        ),
+        BrandList(builder: (_, brands) => BrandMarquee(brands)),
+        const SizedBox(height: 14),
         const _Shortcuts(),
+        const SizedBox(height: 12),
+        const _QuickTools(),
         const _Message(),
-        const _BrandsHead(),
-        Watch(
-          Col.brands,
-          builder: (_, docs) => BrandMarquee(docs..sort(byOrder)),
-        ),
-        const _Head('Popular parts'),
-        Watch(
-          Col.parts,
-          builder: (_, docs) =>
-              PartGrid((docs..sort(byOrder)).take(6).toList()),
-        ),
-        const SizedBox(height: 24),
+        const SizedBox(height: 16),
         const _Banners(),
+        const Heading('Popular parts'),
+        const PopularParts(),
+        const Heading('Explore'),
+        const ExploreGrid(),
+        const _ComingSoon(),
+        const SizedBox(height: 16),
         const AdBanner(big: true),
-        const _Head('Learn and fix'),
-        const TopicList(),
+        const Heading('Let\'s connect'),
+        const _Connect(),
+        const SizedBox(height: 12),
+        const _Stars(),
       ],
     ),
   );
 }
 
-class _Head extends StatelessWidget {
-  const _Head(this.text);
-  final String text;
+/// Opens the page with the calculators and lists.
+class _QuickTools extends StatelessWidget {
+  const _QuickTools();
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: 26, bottom: 12),
-    child: Text(
-      text,
-      style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700),
+  Widget build(BuildContext context) => FilledButton.icon(
+    onPressed: () => go<void>(context, const ToolsScreen()),
+    icon: const Icon(Icons.bolt_rounded),
+    label: const Text('Quick tools & resources'),
+  );
+}
+
+/// What the admin is working on. Hidden when the text is empty.
+class _ComingSoon extends StatelessWidget {
+  const _ComingSoon();
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: store,
+    builder: (context, _) {
+      final text = store.settings.s('comingSoon', comingSoonText).trim();
+      if (text.isEmpty) return const SizedBox.shrink();
+      return Padding(
+        padding: const EdgeInsets.only(top: 16),
+        child: TapCard(
+          onTap: () => go<void>(
+            context,
+            const RequestScreen(label: 'Which phone do you need?'),
+          ),
+          child: Row(
+            children: [
+              const IconBox(Icons.developer_board_rounded),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      text,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        height: 1.3,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Brand.red,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: const Text(
+                        'Coming soon',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+}
+
+/// WhatsApp channel, and help on WhatsApp or Telegram.
+class _Connect extends StatelessWidget {
+  const _Connect();
+
+  static Widget _logo(String name) => Image.asset(
+    'assets/$name.png',
+    package: 'repair_core',
+    width: 24,
+    height: 24,
+    excludeFromSemantics: true,
+  );
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      FilledButton.icon(
+        style: FilledButton.styleFrom(backgroundColor: Brand.whatsapp),
+        onPressed: () {
+          final link = store.settings.s('whatsappChannel').trim();
+          link.isEmpty
+              ? toast(context, 'Our channel opens soon.')
+              : openLink(context, link);
+        },
+        icon: _logo('whatsapp'),
+        label: const Text('Join our WhatsApp channel'),
+      ),
+      const Heading('Contact support', top: 20),
+      Row(
+        children: [
+          Expanded(
+            child: OutlinedButton.icon(
+              onPressed: () => openSupport(context),
+              icon: ImageIcon(
+                const AssetImage('assets/whatsapp.png', package: 'repair_core'),
+                color: Brand.whatsapp,
+              ),
+              label: const FittedBox(child: Text('WhatsApp')),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: OutlinedButton.icon(
+              onPressed: () => openTelegram(context),
+              icon: _logo('telegram'),
+              label: const FittedBox(child: Text('Telegram')),
+            ),
+          ),
+        ],
+      ),
+    ],
+  );
+}
+
+/// Five stars to rate the app.
+class _Stars extends StatelessWidget {
+  const _Stars();
+
+  @override
+  Widget build(BuildContext context) => TapCard(
+    padding: const EdgeInsets.fromLTRB(12, 12, 12, 6),
+    child: Column(
+      children: [
+        const Text(
+          'Do you like the app? Rate it',
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+        ),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            for (var i = 1; i <= 5; i++)
+              IconButton(
+                tooltip: countOf(i, 'star'),
+                onPressed: () => rateApp(context, stars: i),
+                icon: const Icon(
+                  Icons.star_rounded,
+                  color: Brand.main,
+                  size: 34,
+                ),
+              ),
+          ],
+        ),
+      ],
     ),
   );
 }
@@ -154,36 +312,45 @@ class _Shortcuts extends StatelessWidget {
   Widget build(BuildContext context) {
     final items = <(IconData, String, Widget)>[
       (Icons.memory_rounded, 'Find IC', const IcPage()),
-      (Icons.engineering_outlined, 'Experts', const TechniciansScreen()),
+      (Icons.calculate_outlined, 'Voltage calculator', const VoltageScreen()),
       (Icons.chat_bubble_outline_rounded, 'Ask us', const RequestScreen()),
     ];
-    return Row(
-      children: [
-        for (final (i, item) in items.indexed) ...[
-          if (i > 0) const SizedBox(width: 10),
-          Expanded(
-            child: TapCard(
-              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 12),
-              onTap: () => go<void>(context, item.$3),
-              child: Column(
-                children: [
-                  Icon(item.$1, color: Brand.three[i], size: 28),
-                  const SizedBox(height: 6),
-                  Text(
-                    item.$2,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 14.5,
-                      fontWeight: FontWeight.w600,
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (i, item) in items.indexed) ...[
+            if (i > 0) const SizedBox(width: 10),
+            Expanded(
+              child: TapCard(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 4,
+                  vertical: 12,
+                ),
+                onTap: () => go<void>(context, item.$3),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(item.$1, color: Brand.three[i], size: 28),
+                    const SizedBox(height: 6),
+                    Text(
+                      item.$2,
+                      maxLines: 2,
+                      textAlign: TextAlign.center,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        height: 1.2,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
-          ),
+          ],
         ],
-      ],
+      ),
     );
   }
 }
@@ -242,27 +409,6 @@ class _BellState extends State<_Bell> {
         );
       },
     ),
-  );
-}
-
-class _BrandsHead extends StatelessWidget {
-  const _BrandsHead();
-
-  @override
-  Widget build(BuildContext context) => Row(
-    children: [
-      const Expanded(child: _Head('Phone brands')),
-      Padding(
-        padding: const EdgeInsets.only(top: 14),
-        child: TextButton(
-          onPressed: () => go<void>(context, const BrandsScreen()),
-          child: const Text(
-            'See all',
-            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
-          ),
-        ),
-      ),
-    ],
   );
 }
 

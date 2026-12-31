@@ -4,13 +4,16 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:repair_core/repair_core.dart';
+import 'package:repairlink/calculators.dart';
 import 'package:repairlink/codes.dart';
+import 'package:repairlink/explore.dart';
 import 'package:repairlink/library.dart';
 import 'package:repairlink/main.dart';
 import 'package:repairlink/marquee.dart';
 import 'package:repairlink/others.dart';
 import 'package:repairlink/shop.dart';
 import 'package:repairlink/store.dart';
+import 'package:repairlink/tools.dart';
 import 'package:repairlink/universal.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -139,7 +142,10 @@ void main() {
       await t.drag(find.byType(ListView).first, const Offset(0, -620));
       await settle(t);
       await shot(t, '1b_home');
-      await t.drag(find.byType(ListView).first, const Offset(0, 900));
+      await t.drag(find.byType(ListView).first, const Offset(0, -620));
+      await settle(t);
+      await shot(t, '1bb_home');
+      await t.drag(find.byType(ListView).first, const Offset(0, 1600));
       await settle(t);
     }
     await tap(t, find.text('Search phone, like Spark 7'));
@@ -208,7 +214,7 @@ void main() {
     });
     await tap(t, find.text('Parts'));
     await shot(t, '9d_parts');
-    await tap(t, find.text('Display / Combo').last);
+    await tap(t, find.text('Display').last);
     await shot(t, '9e_brands');
     expect(find.text('Samsung'), findsNothing);
     await tap(t, find.text('Xiaomi'));
@@ -227,8 +233,11 @@ void main() {
 
   testWidgets('a folder opens a guide', (t) async {
     await start(t);
-    await tap(t, find.text('Common Faults'));
+    // The folder "Common Faults" shows inside Repair Guides.
+    expect(find.text('Common Faults'), findsNothing);
+    await tap(t, find.text('Repair Guides'));
     await shot(t, '4_folders');
+    expect(find.text('Phone is dead'), findsOneWidget);
     await tap(t, find.text('Phone does not charge'));
     expect(find.textContaining('Try another cable'), findsOneWidget);
     await shot(t, '5_guide');
@@ -296,7 +305,7 @@ void main() {
     final before = list.controller!.offset;
     await settle(t);
     expect(list.controller!.offset, greaterThan(before));
-    final finger = await t.startGesture(t.getCenter(logo.at(2)));
+    final finger = await t.startGesture(t.getCenter(logo.at(1)));
     await t.pump();
     final held = list.controller!.offset;
     await settle(t);
@@ -304,6 +313,93 @@ void main() {
     await finger.up();
     await settle(t);
     expect(find.byType(BrandScreen), findsOneWidget);
+  });
+
+  testWidgets('the ribbon shows every brand before anything has loaded',
+      (t) async {
+    await start(t);
+    for (final b in await backend.watch(Col.brands).first) {
+      await backend.delete(Col.brands, b.id);
+    }
+    await settle(t);
+    final ribbon = t.widget<BrandMarquee>(find.byType(BrandMarquee));
+    expect(ribbon.brands.length, greaterThan(20));
+  });
+
+  testWidgets('popular parts: four, then all, then four', (t) async {
+    await start(t);
+    await tap(t, find.text('Show more'));
+    expect(find.text('Middle Frame'), findsOneWidget);
+    await shot(t, '1d_more');
+    await tap(t, find.text('Show less'));
+    expect(find.text('Middle Frame'), findsNothing);
+    expect(find.text('Battery'), findsOneWidget);
+  });
+
+  testWidgets('voltage calculator', (t) async {
+    await start(t);
+    await tap(t, find.text('Voltage calculator'));
+    expect(find.text('2.1 V'), findsOneWidget);
+    await shot(t, 'v1_vout');
+    await t.enterText(input('Input voltage (Vin)'), '5');
+    await t.enterText(input('Resistor R1'), '1,5');
+    await t.enterText(input('Resistor R2'), '1');
+    await settle(t);
+    expect(find.text('2 V'), findsOneWidget);
+    await tap(t, find.text('Resistors'));
+    await t.enterText(input('Output voltage (Vout)'), '3.3');
+    await settle(t);
+    await shot(t, 'v2_pairs');
+    expect(find.textContaining('Gives 3.'), findsWidgets);
+    await t.enterText(input('Output voltage (Vout)'), '9');
+    await settle(t);
+    expect(find.text('The output must be lower than the input.'),
+        findsOneWidget);
+    await t.enterText(input('Output voltage (Vout)'), '3.3');
+    await settle(t);
+    await tap(t, find.textContaining('Gives 3.').first);
+    expect(find.text('Output voltage'), findsOneWidget);
+    await tap(t, find.byTooltip('Clear'));
+    expect(find.text('Fill in the numbers to see the answer.'), findsOneWidget);
+  });
+
+  testWidgets('quick tools: ohm and resistor code', (t) async {
+    await start(t);
+    await tap(t, find.text('Quick tools & resources'));
+    await shot(t, 'v3_tools');
+    await tap(t, find.text('Ohm\'s law'));
+    await t.enterText(input('Voltage'), '4');
+    await t.enterText(input('Current'), '2');
+    await settle(t);
+    await shot(t, 'v4_ohm');
+    expect(find.text('2 Ω'), findsOneWidget);
+    expect(find.text('8 W'), findsOneWidget);
+    await back(t);
+    await tap(t, find.text('Resistor code'));
+    await t.enterText(input('code'), '472');
+    await settle(t);
+    await shot(t, 'v5_smd');
+    expect(find.text('4.7 kΩ'), findsOneWidget);
+  });
+
+  testWidgets('abbreviations can be searched', (t) async {
+    await start(t);
+    await tap(t, find.text('Abbreviations'));
+    await t.enterText(find.byType(TextField), 'vbus');
+    await settle(t);
+    await shot(t, 'v6_words');
+    expect(find.text('5V from the charger'), findsOneWidget);
+    expect(find.text('Antenna'), findsNothing);
+  });
+
+  testWidgets('an issue reaches the admin with its mark', (t) async {
+    await start(t);
+    await tap(t, find.text('More'));
+    await tap(t, find.text('Report an issue'));
+    await t.enterText(input('What went wrong?'), 'A picture is missing');
+    await tap(t, find.text('Send'));
+    final saved = await backend.watch(Col.requests).first;
+    expect(saved.single.s('text'), 'Issue: A picture is missing');
   });
 
   testWidgets('a blocked user cannot order', (t) async {
@@ -325,7 +421,7 @@ void main() {
       await settle(t);
     }
     await shot(t, '1c_home_end');
-    expect(t.getBottomLeft(find.text('Video Lessons')).dy,
+    expect(t.getBottomLeft(find.byIcon(Icons.star_rounded).first).dy,
         lessThan(t.getTopLeft(find.byIcon(Icons.dialpad_rounded).last).dy));
     await tap(t, find.text('Shop'));
     await tap(t, find.text('Add to cart').first);
@@ -340,7 +436,7 @@ void main() {
   testWidgets('back goes to Home before leaving the app', (t) async {
     await start(t);
     await tap(t, find.text('Parts'));
-    expect(find.text('Fingerprint Flex'), findsOneWidget);
+    expect(find.text('Fingerprint Flex').hitTestable(), findsOneWidget);
     await t.binding.handlePopRoute();
     await settle(t);
     expect(find.text('What are you fixing today?').hitTestable(), findsOneWidget);
@@ -377,6 +473,8 @@ void main() {
         CodesScreen(codeBrands(const [])[10], phone: 'Spark 7'),
         PhoneFilesScreen(phone, 'Hardware solution'),
         PartScreen(part), PartScreen(part, brand: brand),
+        const ToolsScreen(), const VoltageScreen(), const OhmScreen(),
+        const ResistorScreen(), for (final x in topics) ExploreScreen(x),
       ]) {
         nav.push(MaterialPageRoute<void>(builder: (_) => page));
         await settle(t);
@@ -384,8 +482,9 @@ void main() {
       }
       await tap(t, find.text('More').last);
       for (final page in [
-        'Find IC', 'Saved', 'Services', 'Technicians', 'Ask for an item', //
-        'Notifications', 'My account',
+        'Experts', 'Ask for an item', 'Report an issue', 'Notifications', //
+        'Saved', 'My orders', 'Services', 'Rate App', 'Terms and conditions',
+        'Privacy Policy', 'My account',
       ]) {
         await t.scrollUntilVisible(find.text(page), 200,
             scrollable: find.byType(Scrollable).last);

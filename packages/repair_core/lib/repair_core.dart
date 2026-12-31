@@ -1,8 +1,11 @@
 export 'src/backend.dart';
+export 'src/calc.dart';
+export 'src/catalog.dart';
 export 'src/compat.dart';
 export 'src/demo_backend.dart';
 export 'src/demo_data.dart';
 export 'src/firebase_backend.dart';
+export 'src/guides.dart';
 export 'src/secret_codes.dart';
 export 'src/startup.dart';
 export 'src/theme.dart';

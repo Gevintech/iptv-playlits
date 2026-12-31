@@ -5,8 +5,8 @@ import 'package:repair_core/repair_core.dart';
 import 'common.dart';
 import 'library.dart';
 
-/// Two rows of brand logos that move by themselves, round and round. They stop
-/// while a finger is on them, so a logo is easy to tap.
+/// A ribbon of brand logos that moves by itself, round and round. It stops
+/// while a finger is on it, so a logo is easy to tap.
 class BrandMarquee extends StatefulWidget {
   const BrandMarquee(this.brands, {super.key});
   final List<Doc> brands;
@@ -17,7 +17,7 @@ class BrandMarquee extends StatefulWidget {
 
 class _BrandMarqueeState extends State<BrandMarquee>
     with SingleTickerProviderStateMixin {
-  static const _speed = 26.0; // logical pixels each second
+  static const _speed = 42.0; // logical pixels each second
   static const _tile = Size(124, 54);
   static const _gap = 10.0;
 
@@ -35,7 +35,11 @@ class _BrandMarqueeState extends State<BrandMarquee>
   void _move(Duration now) {
     final passed = now - _last;
     _last = now;
-    if (_held || !_scroll.hasClients) return;
+    if (_held ||
+        !_scroll.hasClients ||
+        MediaQuery.accessibleNavigationOf(context)) {
+      return;
+    }
     // After a pause of the app the strip goes on from where it was.
     final seconds = passed.inMicroseconds / 1e6;
     if (seconds <= 0 || seconds > .25) return;
@@ -67,39 +71,30 @@ class _BrandMarqueeState extends State<BrandMarquee>
   @override
   Widget build(BuildContext context) {
     final all = widget.brands;
-    // People who turned motion off, use a screen reader, or have only a few
-    // brands get logos that stand still.
-    if (all.length < 6 ||
-        MediaQuery.disableAnimationsOf(context) ||
-        MediaQuery.accessibleNavigationOf(context)) {
-      return Wrap(
-        spacing: _gap,
-        runSpacing: _gap,
-        children: [for (final b in all) _logo(b)],
-      );
-    }
+    if (all.isEmpty) return const SizedBox.shrink();
+    // Moving things are hard to use with a screen reader.
+    final still = MediaQuery.accessibleNavigationOf(context);
     return SizedBox(
-      height: _tile.height * 2 + _gap,
+      height: _tile.height + 24,
       // From edge to edge of the screen, past the margins of the page.
       child: OverflowBox(
         maxWidth: MediaQuery.sizeOf(context).width,
-        child: Listener(
-          onPointerDown: (_) => _held = true,
-          onPointerUp: (_) => _held = false,
-          onPointerCancel: (_) => _held = false,
-          child: ListView.builder(
-            controller: _scroll,
-            scrollDirection: Axis.horizontal,
-            physics: const NeverScrollableScrollPhysics(),
-            itemExtent: _tile.width + _gap,
-            itemBuilder: (_, i) => Padding(
-              padding: const EdgeInsets.only(right: _gap),
-              child: Column(
-                children: [
-                  _logo(all[(i * 2) % all.length]),
-                  const SizedBox(height: _gap),
-                  _logo(all[(i * 2 + 1) % all.length]),
-                ],
+        child: ColoredBox(
+          color: Brand.tint,
+          child: Listener(
+            onPointerDown: (_) => _held = true,
+            onPointerUp: (_) => _held = false,
+            onPointerCancel: (_) => _held = false,
+            child: ListView.builder(
+              controller: _scroll,
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              physics: const ClampingScrollPhysics(),
+              itemExtent: _tile.width + _gap,
+              itemCount: still ? all.length : null,
+              itemBuilder: (_, i) => Padding(
+                padding: const EdgeInsets.only(left: _gap),
+                child: _logo(all[i % all.length]),
               ),
             ),
           ),

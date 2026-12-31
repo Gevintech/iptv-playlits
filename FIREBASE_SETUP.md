@@ -37,6 +37,24 @@ The S-Codes page already has codes for the well-known brands. To add your own,
 open **Brands**, choose the brand, and write one code on each line under
 **Secret codes**: `*#06# = Shows the IMEI number`.
 
+## Links, terms and privacy
+
+In the admin app open **Settings & ads** and fill in your WhatsApp number,
+WhatsApp channel link, Telegram name and Play Store link. The Home and More
+pages use them. Read the built-in terms and privacy policy, and paste your own
+text there if you want to change them.
+
+## Guides and tips
+
+Mobile Tips, Repair Guides, Abbreviations, DC Readings and Multimeter are built
+into the app. To add more, make a folder with exactly the same name in
+**Folders** and put your files in it.
+
+## After an update
+
+If the admin app shows **Update my app**, tap it once. It adds new part types
+and brands and keeps everything you made.
+
 ## 4. Uploading photos and PDFs (optional)
 
 Firebase asks for a bank card (the Blaze plan) before it stores files.

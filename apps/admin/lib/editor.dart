@@ -47,7 +47,9 @@ class _EditorScreenState extends State<EditorScreen> {
     super.initState();
     for (final f in widget.section.fields) {
       final v =
-          widget.doc?.data[f.key] ?? (widget.doc == null ? f.start : null);
+          (widget.doc?.data.containsKey(f.key) ?? false)
+              ? widget.doc!.data[f.key]
+              : f.start;
       if (_typed(f.kind)) {
         _text[f.key] = TextEditingController(
           text: v is List ? v.join('\n') : '${v ?? ''}',

@@ -1,4 +1,6 @@
 import 'backend.dart';
+import 'catalog.dart';
+import 'guides.dart';
 
 const _sampleNote = 'Sample entry. Check the part before you buy.';
 
@@ -24,6 +26,7 @@ Map<String, Map<String, Map<String, dynamic>>> demoData() {
         'paymentNote': 'Pay cash when you receive your order.',
         'adsOn': true,
         'adMinutes': 3,
+        'catalog': catalogVersion,
       },
     },
     Col.banners: ordered({
@@ -70,6 +73,10 @@ Map<String, Map<String, Map<String, dynamic>>> demoData() {
       'asus': {'name': 'Asus', 'color': '17181C'},
       'honor': {'name': 'Honor', 'color': '17181C'},
       'tcl': {'name': 'TCL', 'color': 'D7001D'},
+      'zte': {'name': 'ZTE', 'color': '0B6FB8'},
+      'htc': {'name': 'HTC', 'color': '4F7A1F'},
+      'meizu': {'name': 'Meizu', 'color': 'D6202A'},
+      'nothing': {'name': 'Nothing', 'color': '17181C'},
     }),
     Col.models: {
       'm1': {'brandId': 'tecno', 'name': 'Tecno Spark 7', 'code': 'KF6'},
@@ -123,24 +130,21 @@ Map<String, Map<String, Map<String, dynamic>>> demoData() {
         'kind': 'text',
         'folderId': 'f1',
         'createdAt': now,
-        'text':
-            '1. Turn the phone off and take the battery out.\n\n2. Turn the multimeter to diode mode.\n\n3. Put the RED probe on ground (any metal shield).\n\n4. Touch the BLACK probe to the point you want to check.\n\n5. Compare the number with a good board.\n\n• Near 0 means the line is shorted to ground.\n• OL means the line is open (broken).',
+        'text': useMultimeter,
       },
       'file4': {
         'title': 'Phone does not charge',
         'kind': 'text',
         'folderId': 'f2',
         'createdAt': now,
-        'text':
-            'Check these in order. Start with the cheapest fix.\n\n1. Try another cable and charger.\n\n2. Clean the charging port with a soft brush.\n\n3. Measure the port. You should see about 5V on VBUS.\n\n4. No 5V? Change the charging board or flex.\n\n5. 5V is there? Try a good battery.\n\n6. Still not charging? Check the charging IC and the parts around it.',
+        'text': notCharging,
       },
       'file5': {
         'title': 'Phone is dead',
         'kind': 'text',
         'folderId': 'f2',
         'createdAt': now,
-        'text':
-            '1. Charge for 15 minutes, then try again.\n\n2. Measure the battery. Below 3.4V is too low to start.\n\n3. Connect a DC power supply at 4.0V and watch the current.\n\n• Current before pressing power: the main battery line is shorted.\n• No current after pressing power: check the power button and its line.\n• Small current that stays the same: the phone may have a boot or storage problem.',
+        'text': deadPhone,
       },
       'file6': {
         'title': 'Short codes and meanings',
@@ -160,21 +164,98 @@ Map<String, Map<String, Map<String, dynamic>>> demoData() {
       },
     },
     Col.parts: ordered({
-      'display': {'name': 'Display / Combo', 'icon': 'screen'},
-      'glass': {'name': 'Tempered Glass', 'icon': 'glass'},
-      'touch': {'name': 'Touch / OCA Glass', 'icon': 'touch'},
-      'dispconn': {'name': 'Display Connector', 'icon': 'connector'},
-      'battery': {'name': 'Battery', 'icon': 'battery'},
-      'frame': {'name': 'Middle Frame', 'icon': 'frame'},
-      'backcover': {'name': 'Back Cover', 'icon': 'cover'},
-      'powerflex': {'name': 'Power / Volume', 'icon': 'power'},
-      'charging': {'name': 'Charging Board', 'icon': 'charging'},
-      'sim': {'name': 'SIM Tray / Slot', 'icon': 'sim'},
-      'camglass': {'name': 'Camera Glass', 'icon': 'camera'},
-      'speaker': {'name': 'Loud speaker', 'icon': 'speaker'},
-      'backpanel': {'name': 'Back Panel', 'icon': 'panel'},
-      'mainflex': {'name': 'Main Flex', 'icon': 'flex'},
-      'finger': {'name': 'Fingerprint Flex', 'icon': 'finger'},
+      'display': {
+        'name': 'Display',
+        'icon': 'screen',
+        'group': 'screen',
+      },
+      'dispframe': {
+        'name': 'Display with Frame',
+        'icon': 'frame',
+        'group': 'screen',
+      },
+      'glass': {
+        'name': 'Tempered/UV/Curve Glass',
+        'icon': 'glass',
+        'group': 'screen',
+      },
+      'touch': {
+        'name': 'OCA Glass',
+        'icon': 'touch',
+        'group': 'screen',
+      },
+      'mainflex': {
+        'name': 'Main / LCD / Charging Flex',
+        'icon': 'flex',
+        'group': 'flex',
+      },
+      'powerflex': {
+        'name': 'Power / Volume Flex',
+        'icon': 'power',
+        'group': 'flex',
+      },
+      'finger': {
+        'name': 'Fingerprint Flex',
+        'icon': 'finger',
+        'group': 'flex',
+      },
+      'frontcam': {
+        'name': 'Front Cameras',
+        'icon': 'camfront',
+        'group': 'flex',
+        'small': true,
+      },
+      'backcam': {
+        'name': 'Back Cameras',
+        'icon': 'camera',
+        'group': 'flex',
+        'small': true,
+      },
+      'backpanel': {
+        'name': 'Back Panel',
+        'icon': 'panel',
+        'group': 'body',
+      },
+      'frame': {
+        'name': 'Middle Frame',
+        'icon': 'frame',
+        'group': 'body',
+      },
+      'backcover': {
+        'name': 'Back Covers',
+        'icon': 'cover',
+        'group': 'body',
+      },
+      'camglass': {
+        'name': 'Camera Glass',
+        'icon': 'lens',
+        'group': 'body',
+      },
+      'charging': {
+        'name': 'Charging Sub Board',
+        'icon': 'charging',
+        'group': 'other',
+      },
+      'sim': {
+        'name': 'SIM Tray / Slot',
+        'icon': 'sim',
+        'group': 'other',
+      },
+      'battery': {
+        'name': 'Battery',
+        'icon': 'battery',
+        'group': 'other',
+      },
+      'dispconn': {
+        'name': 'Display Connector',
+        'icon': 'connector',
+        'group': 'other',
+      },
+      'speaker': {
+        'name': 'Loud Speaker',
+        'icon': 'speaker',
+        'group': 'other',
+      },
     }),
     Col.compat: {
       'c1': {

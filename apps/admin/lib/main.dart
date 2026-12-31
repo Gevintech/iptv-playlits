@@ -180,6 +180,7 @@ class Dashboard extends StatelessWidget {
                   style: TextStyle(fontSize: 15)),
             ),
           const _StarterCard(),
+          const _UpdateCard(),
           const _Head('Waiting for you'),
           const _Todo(Icons.receipt_long_rounded, 'New orders', Col.orders,
               'new', OrdersAdmin()),
@@ -353,5 +354,63 @@ class _StarterCard extends StatelessWidget {
                       ),
                     ]),
               ),
+      );
+}
+
+/// Shown when the project was filled by an older version: adds the new brands,
+/// part types and groups. Nothing the admin made is changed.
+class _UpdateCard extends StatelessWidget {
+  const _UpdateCard();
+
+  static Future<void> _update() async {
+    final changes = catalogChanges(
+        brands: await backend.watch(Col.brands).first,
+        parts: await backend.watch(Col.parts).first);
+    await Future.wait([
+      for (final c in changes.entries)
+        for (final e in c.value.entries) backend.set(c.key, e.key, e.value),
+    ]);
+    // Last, so that a lost connection leaves the card to try again.
+    await backend.set(Col.settings, 'app', {'catalog': catalogVersion});
+  }
+
+  @override
+  Widget build(BuildContext context) => StreamBuilder(
+        stream: backend.watch(Col.settings),
+        builder: (context, snap) {
+          final docs = snap.data;
+          final app = docs?.where((d) => d.id == 'app').firstOrNull;
+          if (docs == null || (app?.n('catalog') ?? 0) >= catalogVersion) {
+            return const SizedBox.shrink();
+          }
+          return _card(context);
+        },
+      );
+
+  // An empty project gets the other card first.
+  Widget _card(BuildContext context) => StreamBuilder(
+        stream: backend.watch(Col.parts),
+        builder: (context, snap) {
+          if (snap.data?.isEmpty ?? true) return const SizedBox.shrink();
+          return TapCard(
+            child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Text('New parts and brands',
+                      style: TextStyle(
+                          fontSize: 18, fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 6),
+                  const Text(
+                      'Add the new part types, groups and phone brands. What '
+                      'you added yourself stays as it is.',
+                      style: TextStyle(fontSize: 15.5)),
+                  const SizedBox(height: 14),
+                  BusyButton(
+                      label: 'Update my app',
+                      onPressed: () => attempt(context, _update,
+                          done: 'Done! Your app is up to date.')),
+                ]),
+          );
+        },
       );
 }

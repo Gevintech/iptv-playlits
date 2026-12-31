@@ -48,37 +48,139 @@ class IconBox extends StatelessWidget {
   );
 }
 
-class SectionTitle extends StatelessWidget {
-  const SectionTitle(this.text, {super.key, this.action, this.onAction});
+/// A line in a card that holds several of them.
+class ListRow extends StatelessWidget {
+  const ListRow({
+    super.key,
+    required this.icon,
+    required this.text,
+    required this.onTap,
+  });
+  final Widget icon;
   final String text;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+    onTap: onTap,
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(18, 9, 12, 9),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 36),
+        child: Row(
+          children: [
+            icon,
+            const SizedBox(width: 18),
+            Expanded(
+              child: Text(
+                text,
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ),
+            const Icon(Icons.chevron_right_rounded, color: Brand.grey),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+/// Title above a group on a page.
+class Heading extends StatelessWidget {
+  const Heading(
+    this.text, {
+    super.key,
+    this.top = 26,
+    this.action,
+    this.onAction,
+  });
+  final String text;
+  final double top;
   final String? action;
   final VoidCallback? onAction;
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(20, 26, 12, 10),
+    padding: EdgeInsets.only(top: top, bottom: 12),
     child: Row(
       children: [
         Expanded(
           child: Text(
             text,
-            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+            style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700),
           ),
         ),
         if (action != null)
           TextButton(
+            style: TextButton.styleFrom(
+              minimumSize: const Size(48, 32),
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+            ),
             onPressed: onAction,
             child: Text(
               action!,
-              style: const TextStyle(
-                fontSize: 15,
-                color: Brand.mainDark,
-                fontWeight: FontWeight.w600,
-              ),
+              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
             ),
           ),
       ],
     ),
+  );
+}
+
+/// Small wide cards with an icon, two in a row (one when the letters are
+/// large, more on a tablet).
+class TileGrid extends StatelessWidget {
+  const TileGrid(this.items, {super.key});
+  final List<(IconData, String, VoidCallback)> items;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final letters = MediaQuery.textScalerOf(context).scale(1);
+      final cols = (box.maxWidth / (150 * letters)).floor().clamp(1, 4);
+      final w = (box.maxWidth - 10 * (cols - 1)) / cols;
+      return Wrap(
+        spacing: 10,
+        runSpacing: 10,
+        children: [
+          for (final (i, item) in items.indexed)
+            SizedBox(
+              width: w,
+              child: TapCard(
+                padding: const EdgeInsets.fromLTRB(9, 10, 6, 10),
+                onTap: item.$3,
+                child: Row(
+                  children: [
+                    IconBox(item.$1, size: 36, color: Brand.three[i % 3]),
+                    const SizedBox(width: 9),
+                    Expanded(
+                      child: SizedBox(
+                        height: 50 * letters,
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            item.$2,
+                            maxLines: 3,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 13,
+                              height: 1.25,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      );
+    },
   );
 }
 

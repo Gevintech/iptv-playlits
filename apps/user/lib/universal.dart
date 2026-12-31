@@ -5,71 +5,103 @@ import 'package:repair_core/repair_core.dart';
 import 'ads.dart';
 import 'common.dart';
 import 'others.dart';
+import 'store.dart';
 
-/// Part types as wide tiles, two in a row (one when the letters are large).
-class PartGrid extends StatelessWidget {
-  const PartGrid(this.parts, {super.key});
-  final List<Doc> parts;
+/// Hands over the part types, with the ones this version brought.
+class PartTypes extends StatelessWidget {
+  const PartTypes({super.key, required this.builder});
+  final Widget Function(BuildContext context, List<Doc> parts) builder;
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, box) {
-      final letters = MediaQuery.textScalerOf(context).scale(1);
-      final cols = (box.maxWidth / (150 * letters)).floor().clamp(1, 4);
-      final w = (box.maxWidth - 10 * (cols - 1)) / cols;
-      return Wrap(
-        spacing: 10,
-        runSpacing: 10,
-        children: [
-          for (final (i, p) in parts.indexed)
-            SizedBox(
-              width: w,
-              child: TapCard(
-                padding: const EdgeInsets.all(10),
-                onTap: () => go<void>(context, PartScreen(p)),
-                child: Row(
-                  children: [
-                    IconBox(
-                      iconOf(p.s('icon')),
-                      size: 36,
-                      color: Brand.three[i % 3],
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: SizedBox(
-                        height: 44 * letters,
-                        child: Align(
-                          alignment: Alignment.centerLeft,
-                          child: Text(
-                            p.s('name'),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 13.5,
-                              height: 1.25,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-        ],
-      );
-    },
+  Widget build(BuildContext context) => Watch(
+    Col.parts,
+    builder: (_, docs) => ListenableBuilder(
+      listenable: store,
+      builder: (context, _) => builder(context, allParts(docs, store.settings)),
+    ),
   );
 }
 
-/// The Parts tab.
+/// The parts people look for most, and a button for the rest.
+class PopularParts extends StatefulWidget {
+  const PopularParts({super.key});
+
+  @override
+  State<PopularParts> createState() => _PopularPartsState();
+}
+
+class _PopularPartsState extends State<PopularParts>
+    with AutomaticKeepAliveClientMixin {
+  static const _popular = ['display', 'battery', 'charging', 'glass'];
+  bool _all = false;
+
+  @override
+  bool get wantKeepAlive => true;
+
+  void _toggle() {
+    // The page gets much shorter: stay with these parts.
+    if (_all) Scrollable.ensureVisible(context, alignment: .2);
+    setState(() => _all = !_all);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    return PartTypes(
+      builder: (context, parts) {
+        int rank(Doc d) {
+          final i = _popular.indexOf(d.id);
+          return i < 0 ? _popular.length : i;
+        }
+
+        final sorted = [
+          for (var r = 0; r <= _popular.length; r++)
+            ...parts.where((p) => rank(p) == r),
+        ];
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            TileGrid([
+              for (final p in _all ? sorted : sorted.take(4))
+                (
+                  iconOf(p.s('icon')),
+                  p.s('name'),
+                  () => go<void>(context, PartScreen(p)),
+                ),
+            ]),
+            if (sorted.length > 4) ...[
+              const SizedBox(height: 10),
+              OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(64, 48),
+                  foregroundColor: Brand.main,
+                ),
+                onPressed: _toggle,
+                iconAlignment: IconAlignment.end,
+                icon: Icon(
+                  _all ? Icons.expand_less_rounded : Icons.expand_more_rounded,
+                ),
+                label: Text(_all ? 'Show less' : 'Show more'),
+              ),
+            ],
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// The Parts tab: parts in groups, each with its name on a blue tab.
 class PartsPage extends StatelessWidget {
   const PartsPage({super.key});
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Parts that fit')),
+    backgroundColor: Brand.paper,
+    appBar: AppBar(
+      backgroundColor: Brand.paper,
+      title: const Text('Parts that fit'),
+    ),
     body: ListView(
       padding: EdgeInsets.fromLTRB(16, 4, 16, 24 + menuRoom(context)),
       children: [
@@ -77,11 +109,139 @@ class PartsPage extends StatelessWidget {
           'Choose the part. Then choose the phone brand.',
           style: TextStyle(fontSize: 16, color: Brand.grey),
         ),
-        const SizedBox(height: 16),
-        Watch(Col.parts, builder: (_, docs) => PartGrid(docs..sort(byOrder))),
+        const SizedBox(height: 18),
+        PartTypes(
+          builder: (_, parts) => Column(
+            children: [
+              for (final g in partGroups.entries)
+                _PartGroup(g.value, [
+                  for (final p in parts)
+                    if (g.key ==
+                        (partGroups.containsKey(p.s('group'))
+                            ? p.s('group')
+                            : 'other'))
+                      p,
+                ]),
+            ],
+          ),
+        ),
       ],
     ),
   );
+}
+
+class _PartGroup extends StatelessWidget {
+  const _PartGroup(this.title, this.parts);
+  final String title;
+  final List<Doc> parts;
+
+  @override
+  Widget build(BuildContext context) {
+    if (parts.isEmpty) return const SizedBox.shrink();
+    final rows = parts.where((p) => !p.b('small')).toList();
+    final small = parts.where((p) => p.b('small')).toList();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 22),
+      child: Stack(
+        alignment: Alignment.topCenter,
+        children: [
+          Container(
+            margin: const EdgeInsets.only(top: 21),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(18),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x14000000),
+                  blurRadius: 14,
+                  offset: Offset(0, 4),
+                ),
+              ],
+            ),
+            child: Material(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(18),
+              clipBehavior: Clip.antiAlias,
+              child: Padding(
+                padding: const EdgeInsets.only(top: 25, bottom: 4),
+                child: Column(
+                  children: [
+                    for (final (i, p) in rows.indexed) ...[
+                      if (i > 0) const Divider(indent: 62),
+                      ListRow(
+                        icon: Icon(
+                          iconOf(p.s('icon')),
+                          color: Brand.main,
+                          size: 24,
+                        ),
+                        text: p.s('name'),
+                        onTap: () => go<void>(context, PartScreen(p)),
+                      ),
+                    ],
+                    if (small.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
+                        child: LayoutBuilder(
+                          builder: (context, box) => Wrap(
+                            spacing: 10,
+                            runSpacing: 10,
+                            children: [
+                              for (final p in small)
+                                SizedBox(
+                                  width: (box.maxWidth - 10) / 2,
+                                  child: OutlinedButton(
+                                    style: OutlinedButton.styleFrom(
+                                      minimumSize: const Size(48, 48),
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                      ),
+                                      backgroundColor: Brand.paper,
+                                    ),
+                                    onPressed: () =>
+                                        go<void>(context, PartScreen(p)),
+                                    child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: Text(
+                                        p.s('name'),
+                                        style: const TextStyle(fontSize: 14.5),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          Container(
+            margin: const EdgeInsets.symmetric(horizontal: 24),
+            constraints: const BoxConstraints(minWidth: 190, minHeight: 42),
+            padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 9),
+            decoration: BoxDecoration(
+              color: Brand.main,
+              borderRadius: BorderRadius.circular(13),
+            ),
+            child: Text(
+              title,
+              textAlign: TextAlign.center,
+              textScaler: MediaQuery.textScalerOf(context)
+                  .clamp(maxScaleFactor: 1.15),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 /// The lists of [docs] that name at least one phone of [brand].

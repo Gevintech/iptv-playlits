@@ -72,19 +72,33 @@ void main() {
     expect(d.s('status'), 'approved');
   });
 
-  testWidgets('adding the common brands keeps mine', (t) async {
+  testWidgets('updating an older project keeps what the admin made',
+      (t) async {
     await open(t);
+    expect(find.text('Update my app'), findsNothing);
     await backend.delete(Col.brands, 'huawei');
     await backend.delete(Col.brands, 'sony');
     await backend.set(Col.brands, 'mine', {'name': 'SONY', 'order': 99});
-    await tap(t, find.text('Brands'));
-    await tap(t, find.text('Add common'));
-    expect(find.text('Added 1 brands'), findsOneWidget);
+    await backend.delete(Col.parts, 'frontcam');
+    await backend.set(
+        Col.parts, 'display', {'name': 'Display / Combo', 'group': ''});
+    await backend.set(Col.settings, 'app', {'catalog': 1});
+    await t.pumpAndSettle();
+    await shot(t, '1b_update');
+    await tap(t, find.text('Update my app'));
+    expect(find.text('Update my app'), findsNothing);
     final names = [
       for (final d in await backend.watch(Col.brands).first) d.s('name'),
     ];
     expect(names, containsAll(['Huawei', 'SONY']));
     expect(names, isNot(contains('Sony')));
+    final parts = {
+      for (final d in await backend.watch(Col.parts).first) d.id: d,
+    };
+    expect(parts['frontcam']!.s('name'), 'Front Cameras');
+    expect(parts['display']!.s('name'), 'Display');
+    final app = (await backend.watch(Col.settings).first).single;
+    expect(app.s('currency'), 'UGX');
   });
 
   testWidgets('pasting a list saves every group', (t) async {
@@ -92,6 +106,8 @@ void main() {
     await tap(t, find.text('Parts lists'));
     await tap(t, find.text('Paste list'));
     await tap(t, find.byKey(const ValueKey('part')));
+    await t.scrollUntilVisible(find.text('Battery'), 200,
+        scrollable: find.byType(Scrollable).last);
     await tap(t, find.text('Battery').last);
     await shot(t, '3a_import');
     await t.enterText(
@@ -167,6 +183,8 @@ void main() {
   testWidgets('settings can turn ads off', (t) async {
     await open(t);
     await tap(t, find.text('Settings & ads'));
+    await t.scrollUntilVisible(find.text('Show ads'), 200,
+        scrollable: find.byType(Scrollable).first);
     await tap(t, find.text('Show ads'));
     await tap(t, find.text('Save'));
     final s = (await backend.watch(Col.settings).first).single;
@@ -181,7 +199,7 @@ void main() {
     }
     await t.pumpAndSettle();
     await tap(t, find.text('Fill my app'));
-    expect(await backend.watch(Col.parts).first, hasLength(15));
+    expect(await backend.watch(Col.parts).first, hasLength(18));
     expect(find.text('Fill my app'), findsNothing);
   });
 

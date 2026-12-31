@@ -6,6 +6,7 @@ import 'codes.dart';
 import 'common.dart';
 import 'others.dart';
 import 'search.dart';
+import 'store.dart';
 
 /// Every brand, standing still.
 class BrandsScreen extends StatelessWidget {
@@ -15,19 +16,47 @@ class BrandsScreen extends StatelessWidget {
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Phone brands')),
     bottomNavigationBar: const AdBanner(),
-    body: Watch(
-      Col.brands,
-      builder: (context, docs) {
-        docs.sort(byOrder);
-        return CardGrid(
-          count: docs.length,
-          card: (i) => TapCard(
-            padding: const EdgeInsets.all(10),
-            onTap: () => go<void>(context, BrandScreen(docs[i])),
-            child: BrandLogo.of(docs[i], width: double.infinity, height: 60),
-          ),
-        );
-      },
+    body: BrandList(
+      builder: (context, docs) => CardGrid(
+        count: docs.length,
+        card: (i) => TapCard(
+          padding: const EdgeInsets.all(10),
+          onTap: () => go<void>(context, BrandScreen(docs[i])),
+          child: BrandLogo.of(docs[i], width: double.infinity, height: 60),
+        ),
+      ),
+    ),
+  );
+}
+
+/// Hands over all phone brands. Shows the well-known ones at once, also while
+/// the internet is slow or away.
+class BrandList extends StatefulWidget {
+  const BrandList({super.key, required this.builder});
+  final Widget Function(BuildContext context, List<Doc> brands) builder;
+
+  @override
+  State<BrandList> createState() => _BrandListState();
+}
+
+class _BrandListState extends State<BrandList> {
+  final _brands = backend.watch(Col.brands);
+
+  @override
+  Widget build(BuildContext context) => StreamBuilder<List<Doc>>(
+    stream: _brands,
+    builder: (context, snap) => ListenableBuilder(
+      listenable: store,
+      builder: (context, _) => widget.builder(
+        context,
+        // Nothing loaded yet: use the built-in list, whatever the settings say.
+        allBrands(
+          snap.data ?? const [],
+          (snap.data ?? const []).isEmpty
+              ? const Doc('app', {})
+              : store.settings,
+        ),
+      ),
     ),
   );
 }
@@ -357,20 +386,8 @@ class _PhoneFilesScreenState extends State<PhoneFilesScreen> {
   }
 }
 
-List<Doc> _childrenOf(List<Doc> all, String id) =>
+List<Doc> childrenOf(List<Doc> all, String id) =>
     all.where((f) => f.s('parentId') == id).toList()..sort(byOrder);
-
-/// Topics on the Home page. A topic can hold files and other topics.
-class TopicList extends StatelessWidget {
-  const TopicList({super.key});
-
-  @override
-  Widget build(BuildContext context) => Watch(
-    Col.folders,
-    builder: (context, all) =>
-        Column(children: [for (final f in _childrenOf(all, '')) _TopicTile(f)]),
-  );
-}
 
 class _TopicTile extends StatelessWidget {
   const _TopicTile(this.folder);
@@ -416,7 +433,7 @@ class TopicScreen extends StatelessWidget {
         field: 'folderId',
         equals: folder.id,
         builder: (context, files) {
-          final subs = _childrenOf(all, folder.id);
+          final subs = childrenOf(all, folder.id);
           if (subs.isEmpty && files.isEmpty) {
             return EmptyState(
               icon: Icons.menu_book_rounded,

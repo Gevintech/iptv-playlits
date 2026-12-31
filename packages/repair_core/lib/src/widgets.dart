@@ -39,6 +39,13 @@ const appIcons = <String, IconData>{
   'heat': Icons.local_fire_department_outlined,
   'glue': Icons.water_drop_outlined,
   'box': Icons.inventory_2_outlined,
+  'camfront': Icons.camera_front_outlined,
+  'lens': Icons.lens_outlined,
+  'tip': Icons.lightbulb_outline_rounded,
+  'letters': Icons.sort_by_alpha_rounded,
+  'multi': Icons.electrical_services_rounded,
+  'video': Icons.play_circle_outline_rounded,
+  'book': Icons.menu_book_rounded,
 };
 
 /// What the files of a phone are sorted into, with an icon name.
